@@ -1,32 +1,44 @@
-# React + TypeScript + Vite
+# Contas
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Tus finanzas, en orden. App web instalable (PWA) de finanzas personales: cuentas, movimientos, presupuestos, ahorros, suscripciones, deudas y estadísticas.
 
-Currently, two official plugins are available:
+## Empezar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Necesitas Node 22 y un proyecto de Supabase.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env   # y llena los valores
+npm run dev            # http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| Variable                 | Para qué sirve                                                                |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`      | Dirección de tu proyecto de Supabase                                          |
+| `VITE_SUPABASE_ANON_KEY` | Clave pública de Supabase                                                     |
+| `VITE_LOGO_DEV_TOKEN`    | Opcional. Logos de bancos y servicios (logo.dev); sin ella se ven iniciales   |
+
+## Comandos
+
+```bash
+npm run dev        # desarrollo
+npm test           # pruebas
+npm run lint       # reglas de código
+npm run format     # da formato al código
+npm run build      # revisa tipos y compila
+```
+
+## Estructura
+
+```
+src/
+  components/      menú, logotipo y piezas compartidas
+  components/ui/   botones, campos, hojas, listas y estados (el sistema de diseño)
+  features/        una carpeta por tema: accounts, movements, budgets, goals…
+    <tema>/api/    consultas a Supabase
+  lib/             fechas, dinero, errores, caché, tema, sesión
+  routes/          acceso con sesión
+  styles/          colores y tipografía
+```
+
+Las decisiones están en [DECISIONS.md](DECISIONS.md), lo pendiente en [TASKS.md](TASKS.md) y los cambios por versión en [CHANGELOG.md](CHANGELOG.md).
