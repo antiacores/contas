@@ -19,7 +19,7 @@ const TYPE_ICONS: Record<AccountType, LucideIcon> = {
 
 function AccountBadge({ account }: { account: Account }) {
   const bank = getBankById(account.bank)
-  if (account.bank) return <BrandBadge name={bank?.name ?? account.bank} domain={bank?.domain} />
+  if (account.bank) return <BrandBadge name={bank?.name ?? account.bank} logo={bank?.domain} />
 
   const Icon = TYPE_ICONS[account.type]
   return (

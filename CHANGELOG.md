@@ -2,6 +2,17 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.18.0 · 2026-12-22
+
+### Nuevo
+
+- Las suscripciones muestran el logo de casi cualquier servicio, aunque no esté en la lista de sugerencias, como Fitpass. También aparece al escribir el nombre.
+- Más servicios sugeridos, como ChatGPT, ViX, Telcel, Totalplay y Rappi Pro.
+
+### Corregido
+
+- Los nombres parecidos ya encuentran su logo, como "Spotify Familiar" o "Disney Plus".
+
 ## 0.16.1 · 2026-12-22
 
 ### Corregido

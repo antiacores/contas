@@ -133,3 +133,11 @@
 - **Fecha:** 2026-12-22
 - **Decisión:** Una tarjeta puede deber más que su límite, al darla de alta y al registrar gastos. Contas muestra por cuánto se pasó.
 - **Motivo:** Antía tiene tarjetas así por los intereses. Contas anota lo que ya pasó en el banco; si no lo acepta, los saldos quedan mal.
+
+## D-021 · El logo de un servicio se busca por su nombre
+
+- **Fecha:** 2026-12-22
+- **Decisión:** Si un servicio no está en la lista de Contas, su nombre se manda a logo.dev para pedir el logo. Si no existe, se ven las iniciales.
+- **Motivo:** Antía quiere ver el logo de todo lo que paga, y una lista propia nunca estaría completa.
+- **Privacidad:** logo.dev recibe el nombre escrito, nunca montos, fechas ni cuentas. Los nombres comunes, como "Renta" o "Psicóloga", no se mandan.
+- **Límite:** si dos empresas se llaman igual puede salir el logo de la otra. Se corrige agregando el servicio a `services.ts` con su página.
