@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase'
+import { fetchAll } from '../../../lib/fetchAll'
 import type { GoalContribution, GoalContributionInput } from '../types'
 
 const SELECT_WITH_ACCOUNT = `*, account:accounts(name)`
@@ -20,11 +21,7 @@ export async function listContributions(goalId: string): Promise<GoalContributio
 }
 
 export async function createContribution(input: GoalContributionInput): Promise<GoalContribution> {
-  const { data, error } = await supabase
-    .from('goal_contributions')
-    .insert(input)
-    .select(SELECT_WITH_ACCOUNT)
-    .single()
+  const { data, error } = await supabase.from('goal_contributions').insert(input).select(SELECT_WITH_ACCOUNT).single()
 
   if (error) throw error
   return mapRow(data)
@@ -38,7 +35,7 @@ export async function deleteContribution(id: string): Promise<void> {
 // Usado por Estadísticas para reconstruir el patrimonio histórico —
 // necesita las aportaciones de TODAS las metas, no solo una.
 export async function listAllContributions(): Promise<GoalContribution[]> {
-  const { data, error } = await supabase.from('goal_contributions').select('*')
-  if (error) throw error
-  return data as GoalContribution[]
+  return fetchAll<GoalContribution>((from, to) =>
+    supabase.from('goal_contributions').select('*').order('id').range(from, to),
+  )
 }

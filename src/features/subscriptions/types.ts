@@ -15,6 +15,7 @@ export interface Subscription {
   created_at: string
   // Enriquecidos vía join, solo lectura:
   account_name?: string
+  account_currency?: string
   category_name?: string | null
   category_color?: string | null
 }

@@ -1,173 +1,153 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Repeat } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useSubscriptions } from './useSubscriptions'
-import {
-  createSubscription,
-  deleteSubscription,
-  markSubscriptionAsPaid,
-  toggleSubscriptionActive,
-  updateSubscription,
-} from './api/subscriptions'
+import { BrandBadge } from '../../components/BrandBadge'
+import { Button } from '../../components/ui/Button'
+import { buttonClass } from '../../components/ui/buttonClass'
+import { ConfirmSheet } from '../../components/ui/ConfirmSheet'
+import { Card, ListCard, Page, RowButton, Section } from '../../components/ui/layout'
+import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
+import { daysUntil, formatDueDate } from '../../lib/dates'
+import { formatCurrency, formatRounded } from '../../lib/format'
+import { useSettings } from '../../lib/settings/useSettings'
+import { useCurrencyRates } from '../../lib/useCurrencyRates'
 import { useAccounts } from '../accounts/useAccounts'
 import { useCategories } from '../categories/useCategories'
-import { useSettings } from '../../lib/settings/useSettings'
-import { SubscriptionCard } from './components/SubscriptionCard'
-import { SubscriptionFormModal } from './components/SubscriptionFormModal'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { PageHeader } from '../../components/PageHeader'
-import type { Subscription, SubscriptionInput } from './types'
+import { markSubscriptionAsPaid } from './api/subscriptions'
+import { SubscriptionSheet } from './components/SubscriptionSheet'
+import { monthlyCost } from './dateUtils'
+import { findServiceByName } from './services'
+import { FREQUENCY_LABELS, type Subscription } from './types'
+import { useSubscriptions } from './useSubscriptions'
 
 export function SubscriptionsPage() {
-  const { subscriptions, loading, error, refresh } = useSubscriptions()
-  const { accounts } = useAccounts()
-  const { categories } = useCategories()
   const { settings } = useSettings()
-  const [editingSubscription, setEditingSubscription] = useState<Subscription | null | undefined>(undefined)
-  const [deletingSubscription, setDeletingSubscription] = useState<Subscription | null>(null)
-  const [paymentError, setPaymentError] = useState<string | null>(null)
+  const { subscriptions, loading, error } = useSubscriptions()
+  const { accounts, loading: accountsLoading } = useAccounts()
+  const { categories } = useCategories()
+  const [sheet, setSheet] = useState<{ subscription: Subscription | null } | null>(null)
+  const [paying, setPaying] = useState<Subscription | null>(null)
 
-  const noAccounts = accounts.length === 0
-  const active = subscriptions.filter((s) => s.active)
-  const paused = subscriptions.filter((s) => !s.active)
+  const active = subscriptions.filter((subscription) => subscription.active)
+  const paused = subscriptions.filter((subscription) => !subscription.active)
+  const rates = useCurrencyRates(
+    active.map((subscription) => subscription.currency),
+    settings.currency,
+  )
+  const monthlyTotal = active.reduce(
+    (sum, { amount, currency, frequency }) => sum + monthlyCost(rates.convert(amount, currency), frequency),
+    0,
+  )
 
-  async function handleSubmit(input: SubscriptionInput) {
-    if (editingSubscription) {
-      await updateSubscription(editingSubscription.id, input)
-    } else {
-      await createSubscription(input)
-    }
-    setEditingSubscription(undefined)
-    await refresh()
-  }
-
-  async function handleMarkPaid(subscription: Subscription) {
-    setPaymentError(null)
-    try {
-      await markSubscriptionAsPaid(subscription, settings.currency)
-      await refresh()
-    } catch (err) {
-      setPaymentError(
-        err instanceof Error ? err.message : 'No se pudo registrar el pago. Intenta de nuevo.',
-      )
-    }
-  }
-
-  async function handleToggleActive(subscription: Subscription) {
-    await toggleSubscriptionActive(subscription)
-    await refresh()
-  }
-
-  async function handleConfirmDelete() {
-    if (!deletingSubscription) return
-    await deleteSubscription(deletingSubscription.id)
-    setDeletingSubscription(null)
-    await refresh()
-  }
+  const newButton = (
+    <Button size="sm" onClick={() => setSheet({ subscription: null })}>
+      <Plus size={18} aria-hidden="true" />
+      Nueva
+    </Button>
+  )
 
   return (
-    <div>
-      <PageHeader
-        title="Suscripciones"
-        action={
-          <button
-            onClick={() => setEditingSubscription(null)}
-            disabled={noAccounts}
-            className="flex items-center gap-2 rounded-button bg-charcoal px-4 py-2 text-sm font-medium text-warm-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-slate/40 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Plus size={16} />
-            Nueva suscripción
-          </button>
-        }
-      />
+    <Page title="Suscripciones" action={subscriptions.length > 0 && accounts.length > 0 && newButton}>
+      {(loading || accountsLoading) && <ListSkeleton />}
+      {error && <ErrorNote message={error} />}
 
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-12 sm:px-6 lg:px-10">
-        {noAccounts && !loading && (
-          <p className="rounded-card border border-bone bg-ivory p-4 text-center text-sm text-stone">
-            Necesitas al menos una cuenta antes de registrar suscripciones.{' '}
-            <Link to="/cuentas" className="font-medium text-charcoal underline">
-              Crear cuenta
-            </Link>
-          </p>
-        )}
+      {!loading && !accountsLoading && !error && subscriptions.length === 0 && (
+        <EmptyState
+          icon={Repeat}
+          message="Anota lo que pagas cada mes, como Netflix o el gimnasio, y te avisamos en Inicio cuando toque."
+          action={
+            accounts.length > 0 ? (
+              newButton
+            ) : (
+              <Link to="/cuentas" className={buttonClass('primary', 'sm')}>
+                Primero crea una cuenta
+              </Link>
+            )
+          }
+        />
+      )}
 
-        {loading && <p className="py-10 text-center text-sm text-stone">Cargando…</p>}
+      {active.length > 0 && (
+        <>
+          <Card className="p-5">
+            <p className="text-sm text-muted">Al mes pagas</p>
+            <p className="tabular text-3xl font-semibold tracking-tight">
+              {rates.loading ? '…' : formatRounded(monthlyTotal, settings.currency)}
+            </p>
+          </Card>
+          <MissingRatesNote currencies={rates.missing} />
+          <ListCard>
+            {active.map((subscription) => {
+              const isLate = daysUntil(subscription.next_payment_date) < 0
+              return (
+                <li key={subscription.id} className="flex items-center pr-3">
+                  <RowButton
+                    onClick={() => setSheet({ subscription })}
+                    leading={
+                      <BrandBadge name={subscription.name} domain={findServiceByName(subscription.name)?.domain} />
+                    }
+                    title={subscription.name}
+                    subtitle={
+                      <span className={isLate ? 'text-error-ink' : ''}>
+                        {formatDueDate(subscription.next_payment_date)}
+                      </span>
+                    }
+                    value={formatCurrency(subscription.amount, subscription.currency)}
+                    detail={subscription.frequency !== 'mensual' && FREQUENCY_LABELS[subscription.frequency]}
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`Registrar pago de ${subscription.name}`}
+                    onClick={() => setPaying(subscription)}
+                  >
+                    Pagar
+                  </Button>
+                </li>
+              )
+            })}
+          </ListCard>
+        </>
+      )}
 
-        {error && (
-          <p role="alert" className="text-center text-sm text-error">
-            {error}
-          </p>
-        )}
-
-        {paymentError && (
-          <p role="alert" className="text-center text-sm text-error">
-            {paymentError}
-          </p>
-        )}
-
-        {!loading && !error && subscriptions.length === 0 && !noAccounts && (
-          <div className="flex flex-col items-center gap-4 rounded-card border border-bone bg-ivory py-16">
-            <p className="text-stone">No tienes suscripciones todavía.</p>
-            <button
-              onClick={() => setEditingSubscription(null)}
-              className="rounded-button bg-charcoal px-4 py-2 text-sm font-medium text-warm-white hover:opacity-90"
-            >
-              Crear tu primera suscripción
-            </button>
-          </div>
-        )}
-
-        {active.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium text-taupe">Activas</h2>
-            {active.map((subscription) => (
-              <SubscriptionCard
-                key={subscription.id}
-                subscription={subscription}
-                onMarkPaid={() => handleMarkPaid(subscription)}
-                onToggleActive={() => handleToggleActive(subscription)}
-                onEdit={() => setEditingSubscription(subscription)}
-                onDelete={() => setDeletingSubscription(subscription)}
-              />
-            ))}
-          </section>
-        )}
-
-        {paused.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium text-taupe">Pausadas</h2>
+      {paused.length > 0 && (
+        <Section title="En pausa">
+          <ListCard>
             {paused.map((subscription) => (
-              <SubscriptionCard
-                key={subscription.id}
-                subscription={subscription}
-                onMarkPaid={() => handleMarkPaid(subscription)}
-                onToggleActive={() => handleToggleActive(subscription)}
-                onEdit={() => setEditingSubscription(subscription)}
-                onDelete={() => setDeletingSubscription(subscription)}
-              />
+              <li key={subscription.id}>
+                <RowButton
+                  onClick={() => setSheet({ subscription })}
+                  leading={
+                    <BrandBadge name={subscription.name} domain={findServiceByName(subscription.name)?.domain} />
+                  }
+                  title={subscription.name}
+                  subtitle={FREQUENCY_LABELS[subscription.frequency]}
+                  value={formatCurrency(subscription.amount, subscription.currency)}
+                />
+              </li>
             ))}
-          </section>
-        )}
-      </div>
+          </ListCard>
+        </Section>
+      )}
 
-      {editingSubscription !== undefined && (
-        <SubscriptionFormModal
-          subscription={editingSubscription}
+      {sheet && (
+        <SubscriptionSheet
+          subscription={sheet.subscription}
           accounts={accounts}
           categories={categories}
-          onClose={() => setEditingSubscription(undefined)}
-          onSubmit={handleSubmit}
+          onClose={() => setSheet(null)}
         />
       )}
-
-      {deletingSubscription && (
-        <ConfirmDialog
-          title="Eliminar suscripción"
-          message={`¿Seguro que quieres eliminar "${deletingSubscription.name}"? Los movimientos ya registrados no se borran.`}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeletingSubscription(null)}
+      {paying && (
+        <ConfirmSheet
+          title={`Pagar ${paying.name}`}
+          message={`Se registrará un gasto de ${formatCurrency(paying.amount, paying.currency)} en ${paying.account_name} con fecha de hoy.`}
+          confirmLabel="Registrar pago"
+          success="Pago registrado"
+          onConfirm={() => markSubscriptionAsPaid(paying)}
+          onClose={() => setPaying(null)}
         />
       )}
-    </div>
+    </Page>
   )
 }

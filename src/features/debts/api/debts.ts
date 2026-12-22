@@ -1,19 +1,15 @@
 import { supabase } from '../../../lib/supabase'
+import { addMonths } from '../../../lib/dates'
 import type { Debt, DebtInput } from '../types'
 
-const SELECT_WITH_JOINS = `*, account:accounts(name)`
+const SELECT_WITH_JOINS = `*, account:accounts(name, currency)`
 
 function mapRow(row: any): Debt {
   return {
     ...row,
     account_name: row.account?.name,
+    account_currency: row.account?.currency,
   }
-}
-
-function addOneMonth(dateStr: string): string {
-  const d = new Date(`${dateStr}T00:00:00`)
-  d.setMonth(d.getMonth() + 1)
-  return d.toISOString().slice(0, 10)
 }
 
 export async function listDebts(): Promise<Debt[]> {
@@ -27,11 +23,7 @@ export async function listDebts(): Promise<Debt[]> {
 }
 
 async function fetchWithBalance(id: string): Promise<Debt> {
-  const { data, error } = await supabase
-    .from('debts_with_balance')
-    .select(SELECT_WITH_JOINS)
-    .eq('id', id)
-    .single()
+  const { data, error } = await supabase.from('debts_with_balance').select(SELECT_WITH_JOINS).eq('id', id).single()
 
   if (error) throw error
   return mapRow(data)
@@ -84,7 +76,7 @@ export async function registerDebtPayment(debt: Debt, amount: number, date: stri
   if (movementError) throw movementError
 
   const newRemaining = debt.remaining_balance - amount
-  const updates: Partial<DebtInput> = { next_due_date: addOneMonth(debt.next_due_date) }
+  const updates: Partial<DebtInput> = { next_due_date: addMonths(debt.next_due_date, 1) }
   if (newRemaining <= 0) {
     updates.active = false
   }

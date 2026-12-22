@@ -1,28 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { errorMessage } from '../../lib/errors'
 import { listSubscriptions } from './api/subscriptions'
 import type { Subscription } from './types'
 
+const EMPTY: Subscription[] = []
+
 export function useSubscriptions() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, isPending } = useQuery({ queryKey: ['subscriptions'], queryFn: listSubscriptions })
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await listSubscriptions()
-      setSubscriptions(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar las suscripciones.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    refresh()
-  }, [refresh])
-
-  return { subscriptions, loading, error, refresh }
+  return {
+    subscriptions: data ?? EMPTY,
+    loading: isPending,
+    error: error && !data ? errorMessage(error, 'No se pudieron cargar las suscripciones.') : null,
+  }
 }

@@ -1,28 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { errorMessage } from '../../lib/errors'
 import { listContributions } from './api/contributions'
 import type { GoalContribution } from './types'
 
+const EMPTY: GoalContribution[] = []
+
 export function useGoalContributions(goalId: string) {
-  const [contributions, setContributions] = useState<GoalContribution[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, isPending } = useQuery({
+    queryKey: ['goal-contributions', goalId],
+    queryFn: () => listContributions(goalId),
+  })
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await listContributions(goalId)
-      setContributions(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar el historial.')
-    } finally {
-      setLoading(false)
-    }
-  }, [goalId])
-
-  useEffect(() => {
-    refresh()
-  }, [refresh])
-
-  return { contributions, loading, error, refresh }
+  return {
+    contributions: data ?? EMPTY,
+    loading: isPending,
+    error: error && !data ? errorMessage(error, 'No se pudo cargar el historial.') : null,
+  }
 }

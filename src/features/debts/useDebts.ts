@@ -1,28 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { errorMessage } from '../../lib/errors'
 import { listDebts } from './api/debts'
 import type { Debt } from './types'
 
+const EMPTY: Debt[] = []
+
 export function useDebts() {
-  const [debts, setDebts] = useState<Debt[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, isPending } = useQuery({ queryKey: ['debts'], queryFn: listDebts })
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await listDebts()
-      setDebts(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar las deudas.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    refresh()
-  }, [refresh])
-
-  return { debts, loading, error, refresh }
+  return {
+    debts: data ?? EMPTY,
+    loading: isPending,
+    error: error && !data ? errorMessage(error, 'No se pudieron cargar las deudas.') : null,
+  }
 }

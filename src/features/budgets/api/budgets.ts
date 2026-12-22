@@ -22,11 +22,7 @@ export async function listBudgets(): Promise<Budget[]> {
 }
 
 export async function createBudget(input: BudgetInput): Promise<Budget> {
-  const { data, error } = await supabase
-    .from('budgets')
-    .insert(input)
-    .select(SELECT_WITH_CATEGORY)
-    .single()
+  const { data, error } = await supabase.from('budgets').insert(input).select(SELECT_WITH_CATEGORY).single()
 
   if (error) throw error
   return mapRow(data)

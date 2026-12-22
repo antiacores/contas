@@ -1,135 +1,104 @@
 import { useState } from 'react'
-import { Plus, Tag } from 'lucide-react'
+import { Gauge, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useBudgets } from './useBudgets'
-import { createBudget, deleteBudget, updateBudget } from './api/budgets'
+import { Button } from '../../components/ui/Button'
+import { buttonClass } from '../../components/ui/buttonClass'
+import { Card, ListCard, Page, Progress } from '../../components/ui/layout'
+import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
+import { formatRounded } from '../../lib/format'
+import { useSettings } from '../../lib/settings/useSettings'
 import { useCategories } from '../categories/useCategories'
-import { BudgetProgressCard } from './components/BudgetProgressCard'
-import { BudgetFormModal } from './components/BudgetFormModal'
+import { BudgetRow } from './components/BudgetRow'
+import { BudgetSheet } from './components/BudgetSheet'
 import { PeriodSelector } from './components/PeriodSelector'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { PageHeader } from '../../components/PageHeader'
-import { currentPeriod, type Budget, type BudgetInput, type BudgetPeriod, type BudgetWithProgress } from './types'
+import { currentPeriod, type Budget, type BudgetPeriod } from './types'
+import { useBudgets } from './useBudgets'
 
 export function BudgetsPage() {
-  const [period, setPeriod] = useState<BudgetPeriod>(currentPeriod())
-  const { budgets, loading, error, refresh } = useBudgets(period)
-  const { categories } = useCategories()
-  const [editingBudget, setEditingBudget] = useState<Budget | null | undefined>(undefined)
-  const [deletingBudget, setDeletingBudget] = useState<BudgetWithProgress | null>(null)
+  const { settings } = useSettings()
+  const [period, setPeriod] = useState<BudgetPeriod>(currentPeriod)
+  const { budgets, loading, error, missingRates } = useBudgets(period)
+  const { categories, loading: categoriesLoading } = useCategories()
+  const [sheet, setSheet] = useState<{ budget: Budget | null } | null>(null)
 
-  const gastoCategories = categories.filter((c) => c.type === 'gasto')
-  const budgetedCategoryIds = new Set(budgets.map((b) => b.category_id))
+  const budgeted = new Set(budgets.map((budget) => budget.category_id))
+  const expenseCategories = categories.filter((category) => category.type === 'gasto')
+  const available = expenseCategories.filter((category) => !budgeted.has(category.id))
 
-  const availableCategories = editingBudget
-    ? gastoCategories.filter((c) => c.id === editingBudget.category_id)
-    : gastoCategories.filter((c) => !budgetedCategoryIds.has(c.id))
+  const spent = budgets.reduce((sum, budget) => sum + budget.spent, 0)
+  const target = budgets.reduce((sum, budget) => sum + budget.target, 0)
+  const isEmpty = !loading && !error && !categoriesLoading && budgets.length === 0
 
-  async function handleSubmit(input: BudgetInput) {
-    if (editingBudget) {
-      await updateBudget(editingBudget.id, input)
-    } else {
-      await createBudget(input)
-    }
-    setEditingBudget(undefined)
-    await refresh()
-  }
-
-  async function handleConfirmDelete() {
-    if (!deletingBudget) return
-    await deleteBudget(deletingBudget.id)
-    setDeletingBudget(null)
-    await refresh()
-  }
-
-  const noGastoCategories = gastoCategories.length === 0
-  const noAvailableCategories = !editingBudget && availableCategories.length === 0
+  const newButton = (
+    <Button size="sm" onClick={() => setSheet({ budget: null })}>
+      <Plus size={18} aria-hidden="true" />
+      Nuevo
+    </Button>
+  )
 
   return (
-    <div>
-      <PageHeader
-        title="Presupuestos"
-        action={
-          <div className="flex gap-2">
-            <Link
-              to="/categorias"
-              className="flex items-center gap-2 rounded-button border border-bone bg-ivory px-4 py-2 text-sm font-medium text-charcoal hover:bg-bone focus:outline-none focus:ring-2 focus:ring-slate/40"
-            >
-              <Tag size={16} />
-              Editar categorías
-            </Link>
-            <button
-              onClick={() => setEditingBudget(null)}
-              disabled={noGastoCategories || noAvailableCategories}
-              className="flex items-center gap-2 rounded-button bg-charcoal px-4 py-2 text-sm font-medium text-warm-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-slate/40 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Plus size={16} />
-              Nuevo presupuesto
-            </button>
-          </div>
-        }
-      />
+    <Page title="Presupuestos" action={budgets.length > 0 && available.length > 0 && newButton}>
+      {loading && <ListSkeleton />}
+      {error && <ErrorNote message={error} />}
 
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 pb-12 sm:px-6 lg:px-10">
-        {noGastoCategories && !loading && (
-          <p className="rounded-card border border-bone bg-ivory p-4 text-center text-sm text-stone">
-            Necesitas categorías de gasto antes de crear presupuestos.{' '}
-            <Link to="/categorias" className="font-medium text-charcoal underline">
-              Ir a Categorías
-            </Link>
-          </p>
-        )}
-
-        {!noGastoCategories && <PeriodSelector period={period} onChange={setPeriod} />}
-
-        {loading && <p className="py-10 text-center text-sm text-stone">Cargando…</p>}
-
-        {error && (
-          <p role="alert" className="text-center text-sm text-error">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && budgets.length === 0 && !noGastoCategories && (
-          <div className="flex flex-col items-center gap-4 rounded-card border border-bone bg-ivory py-16">
-            <p className="text-stone">No tienes presupuestos todavía.</p>
-            <button
-              onClick={() => setEditingBudget(null)}
-              className="rounded-button bg-charcoal px-4 py-2 text-sm font-medium text-warm-white hover:opacity-90"
-            >
-              Crear tu primer presupuesto
-            </button>
-          </div>
-        )}
-
-        {budgets.map((budget) => (
-          <BudgetProgressCard
-            key={budget.id}
-            budget={budget}
-            isAnnual={period.month === null}
-            onEdit={() => setEditingBudget(budget)}
-            onDelete={() => setDeletingBudget(budget)}
+      {isEmpty &&
+        (expenseCategories.length === 0 ? (
+          <EmptyState
+            icon={Gauge}
+            message="Primero crea categorías de gasto, como Supermercado o Transporte."
+            action={
+              <Link to="/categorias" className={buttonClass('primary', 'sm')}>
+                Ir a Categorías
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={Gauge}
+            message="Decide cuánto quieres gastar al mes en cada categoría y te diremos cuánto te queda."
+            action={newButton}
           />
         ))}
-      </div>
 
-      {editingBudget !== undefined && (
-        <BudgetFormModal
-          budget={editingBudget}
-          availableCategories={availableCategories}
-          onClose={() => setEditingBudget(undefined)}
-          onSubmit={handleSubmit}
-        />
+      {budgets.length > 0 && !loading && (
+        <>
+          <PeriodSelector period={period} onChange={setPeriod} />
+          <MissingRatesNote currencies={missingRates} />
+
+          <Card className="flex flex-col gap-3 p-5">
+            <div>
+              <p className="text-sm text-muted">{spent > target ? 'Te pasaste' : 'Te quedan'}</p>
+              <p className="tabular text-3xl font-semibold tracking-tight">
+                {formatRounded(Math.abs(target - spent), settings.currency)}
+              </p>
+            </div>
+            <Progress
+              label="Presupuesto total gastado"
+              value={spent / target}
+              tone={spent > target ? 'error' : 'neutral'}
+            />
+            <p className="tabular text-[13px] text-muted">
+              {formatRounded(spent, settings.currency)} de {formatRounded(target, settings.currency)}
+            </p>
+          </Card>
+
+          <ListCard>
+            {budgets.map((budget) => (
+              <li key={budget.id}>
+                <button
+                  type="button"
+                  onClick={() => setSheet({ budget })}
+                  className="flex w-full transition-colors hover:bg-sunken"
+                >
+                  <BudgetRow budget={budget} />
+                </button>
+              </li>
+            ))}
+          </ListCard>
+        </>
       )}
 
-      {deletingBudget && (
-        <ConfirmDialog
-          title="Eliminar presupuesto"
-          message={`¿Seguro que quieres eliminar el presupuesto de "${deletingBudget.category_name}"?`}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeletingBudget(null)}
-        />
-      )}
-    </div>
+      {sheet && <BudgetSheet budget={sheet.budget} categories={available} onClose={() => setSheet(null)} />}
+    </Page>
   )
 }
