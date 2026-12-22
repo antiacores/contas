@@ -28,6 +28,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => listener.subscription.unsubscribe()
   }, [])
 
+  // Pide al navegador no borrar lo guardado en el dispositivo, donde vive la sesión.
+  const isSignedIn = session !== null
+  useEffect(() => {
+    if (isSignedIn) navigator.storage?.persist?.().catch(() => undefined)
+  }, [isSignedIn])
+
   return (
     <AuthContext.Provider value={{ session, user: session?.user ?? null, loading }}>{children}</AuthContext.Provider>
   )
