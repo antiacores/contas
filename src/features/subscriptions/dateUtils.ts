@@ -1,19 +1,20 @@
-import { addDays, addMonths } from '../../lib/dates'
+import { addDays } from '../../lib/dates'
+import { monthsLater } from '../payments/paymentDay'
 import type { SubscriptionFrequency } from './types'
 
 // Calcula la siguiente fecha de pago al marcar una suscripción como pagada.
 // Siempre avanza desde la fecha que tenía programada, sin importar si la
 // marcaste antes o después de esa fecha — mantiene el ciclo predecible.
-export function advanceDate(isoDate: string, frequency: SubscriptionFrequency): string {
+export function advanceDate(isoDate: string, frequency: SubscriptionFrequency, savedDay: number | null): string {
   switch (frequency) {
     case 'semanal':
       return addDays(isoDate, 7)
     case 'quincenal':
       return addDays(isoDate, 14)
     case 'mensual':
-      return addMonths(isoDate, 1)
+      return monthsLater(isoDate, 1, savedDay)
     case 'anual':
-      return addMonths(isoDate, 12)
+      return monthsLater(isoDate, 12, savedDay)
   }
 }
 

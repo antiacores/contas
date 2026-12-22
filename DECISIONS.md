@@ -112,3 +112,10 @@
 - **Motivo:** No necesita servidor, permisos ni cambios en la base, y sirve en iPhone, Android y computadora.
 - **Límite:** es una copia. Si un pago cambia o se cancela en Contas, hay que cambiarlo también en el calendario.
 - **Alternativas descartadas:** avisos push, porque piden un servidor que los mande cada día (queda para después); un calendario al que suscribirse, porque deja los pagos en una dirección que cualquiera con el enlace puede leer.
+
+## D-017 · El día de pago se guarda aparte de la fecha
+
+- **Fecha:** 2026-12-21
+- **Decisión:** `payment_day` guarda el día del mes en que toca pagar una suscripción o deuda. Solo se usa cuando la próxima fecha es fin de mes; en los demás casos manda la fecha.
+- **Motivo:** Un pago del 31 cae el 28 en febrero. Con la fecha sola no se sabe que era del 31, y los siguientes se quedaban en 28.
+- **Alternativa descartada:** tratar todo fin de mes como "último día"; movería al 31 los pagos que de verdad son del 28 o del 30.

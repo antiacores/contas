@@ -15,6 +15,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Vidrio y animaciones (0.13.0)
 - [x] Notas y etiquetas en los movimientos (0.14.0)
 - [x] Calendario de pagos y recordatorios (0.15.0)
+- [x] Los pagos de fin de mes conservan su día (0.15.1)
 
 ## Fase 10 · Versión 1.0
 
@@ -22,7 +23,6 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 
 ## Necesitan cambios en la base de datos
 
-- [ ] Guardar el día original de cada pago: uno del 31 pasa al 28 al pagarlo en febrero y ya no regresa
 - [ ] Hora y foto del comprobante en movimientos
 
 ## Después

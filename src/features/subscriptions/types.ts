@@ -8,6 +8,7 @@ export interface Subscription {
   currency: string // moneda en la que el servicio realmente cobra (ej. USD para Claude)
   frequency: SubscriptionFrequency
   next_payment_date: string
+  payment_day: number | null // ver features/payments/paymentDay.ts
   account_id: string
   category_id: string | null
   color: string
@@ -22,7 +23,16 @@ export interface Subscription {
 
 export type SubscriptionInput = Pick<
   Subscription,
-  'name' | 'amount' | 'currency' | 'frequency' | 'next_payment_date' | 'account_id' | 'category_id' | 'color' | 'active'
+  | 'name'
+  | 'amount'
+  | 'currency'
+  | 'frequency'
+  | 'next_payment_date'
+  | 'payment_day'
+  | 'account_id'
+  | 'category_id'
+  | 'color'
+  | 'active'
 >
 
 export const FREQUENCY_LABELS: Record<SubscriptionFrequency, string> = {

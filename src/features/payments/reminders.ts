@@ -10,14 +10,13 @@ const TRIGGERS: Record<ReminderDay, string> = { '0': 'PT9H', '1': '-PT15H', '3':
 
 const compact = (isoDate: string) => isoDate.replaceAll('-', '')
 
-function repeatRule({ date, frequency, times }: ScheduledPayment): string {
+function repeatRule({ date, day, frequency, times }: ScheduledPayment): string {
   const end = times === null ? '' : `;COUNT=${times}`
   if (frequency === 'semanal') return `FREQ=WEEKLY${end}`
   if (frequency === 'quincenal') return `FREQ=WEEKLY;INTERVAL=2${end}`
 
-  const [, month, day] = date.split('-').map(Number)
   if (frequency === 'anual') {
-    return month === 2 && day === 29 ? `FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1${end}` : `FREQ=YEARLY${end}`
+    return day === 29 && date.slice(5, 7) === '02' ? `FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1${end}` : `FREQ=YEARLY${end}`
   }
   // Un calendario se salta los meses que no tienen día 31. Así se le pide el último
   // día que sí exista.

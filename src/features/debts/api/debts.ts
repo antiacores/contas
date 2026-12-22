@@ -1,5 +1,5 @@
 import { supabase } from '../../../lib/supabase'
-import { addMonths } from '../../../lib/dates'
+import { monthsLater } from '../../payments/paymentDay'
 import type { Debt, DebtInput } from '../types'
 
 const SELECT_WITH_JOINS = `*, account:accounts(name, currency)`
@@ -59,7 +59,7 @@ export async function registerDebtPayment(debt: Debt, amount: number, date: stri
   const { error } = await supabase.rpc('pay_debt', {
     p_debt_id: debt.id,
     p_due_date: debt.next_due_date,
-    p_next_date: addMonths(debt.next_due_date, 1),
+    p_next_date: monthsLater(debt.next_due_date, 1, debt.payment_day),
     p_amount: amount,
     p_date: date,
   })

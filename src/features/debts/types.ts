@@ -6,6 +6,7 @@ export interface Debt {
   interest_rate: number | null
   monthly_payment: number
   next_due_date: string
+  payment_day: number | null // ver features/payments/paymentDay.ts
   account_id: string
   color: string
   active: boolean
@@ -18,7 +19,15 @@ export interface Debt {
 
 export type DebtInput = Pick<
   Debt,
-  'name' | 'total_amount' | 'interest_rate' | 'monthly_payment' | 'next_due_date' | 'account_id' | 'color' | 'active'
+  | 'name'
+  | 'total_amount'
+  | 'interest_rate'
+  | 'monthly_payment'
+  | 'next_due_date'
+  | 'payment_day'
+  | 'account_id'
+  | 'color'
+  | 'active'
 >
 
 export interface DebtPayment {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AmountField, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
 import { FormSheet } from '../../../components/ui/FormSheet'
-import { today } from '../../../lib/dates'
+import { dayOfMonth, today } from '../../../lib/dates'
 import { FormError } from '../../../lib/FormError'
 import { amountToInput, parseAmount } from '../../../lib/format'
 import type { Account } from '../../accounts/types'
@@ -41,6 +41,7 @@ export function DebtSheet({ debt, accounts, onClose }: DebtSheetProps) {
       monthly_payment: parsedMonthly,
       interest_rate: parsedInterest || null,
       next_due_date: nextDue,
+      payment_day: debt?.next_due_date === nextDue ? debt.payment_day : dayOfMonth(nextDue),
       account_id: accountId,
       color: debt?.color ?? DEFAULT_COLOR,
       active,

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AmountField, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
 import { FormSheet } from '../../../components/ui/FormSheet'
-import { today } from '../../../lib/dates'
+import { dayOfMonth, today } from '../../../lib/dates'
 import { FormError } from '../../../lib/FormError'
 import { amountToInput, parseAmount } from '../../../lib/format'
 import { CURRENCY_LABELS, type Currency } from '../../../lib/settings/types'
@@ -39,12 +39,14 @@ export function SubscriptionSheet({ subscription, accounts, categories, onClose 
     const parsed = parseAmount(amount)
     if (!parsed) throw new FormError('Escribe un monto mayor a cero.')
     if (!nextPayment) throw new FormError('Elige la fecha del próximo pago.')
+    const sameDate = subscription?.next_payment_date === nextPayment && subscription.frequency === frequency
     const input = {
       name: name.trim(),
       amount: parsed,
       currency,
       frequency,
       next_payment_date: nextPayment,
+      payment_day: sameDate ? subscription.payment_day : dayOfMonth(nextPayment),
       account_id: accountId,
       category_id: categoryId || null,
       color: subscription?.color ?? DEFAULT_COLOR,

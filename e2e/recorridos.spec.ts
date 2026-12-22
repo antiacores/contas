@@ -134,6 +134,26 @@ test('una suscripción no se paga dos veces desde dos pantallas', async ({ page,
   await expectBalance(page, 'Nómina', '$4,751.00')
 })
 
+test('una suscripción del día 31 regresa al 31 después de febrero', async ({ page }) => {
+  await pesos()
+  await signIn(page)
+  await page.goto('/suscripciones')
+  await page.getByRole('button', { name: 'Nueva', exact: true }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByLabel('Servicio').fill('Renta')
+  await sheet.getByLabel('Monto').fill('100')
+  await sheet.locator('input[type=date]').fill('2027-01-31')
+  await save(page, 'Crear suscripción')
+  for (const date of ['2027-02-28', '2027-03-31']) {
+    await page.getByRole('button', { name: 'Registrar pago de Renta' }).click()
+    await save(page, 'Registrar pago')
+    await page.getByText('Renta', { exact: true }).click()
+    await expect(sheet.locator('input[type=date]')).toHaveValue(date)
+    await save(page, 'Guardar cambios')
+    await expect(sheet).toHaveCount(0)
+  }
+})
+
 test('pagar una deuda baja lo que falta y el saldo', async ({ page }) => {
   const account = await pesos()
   await insert('debts', {
