@@ -1,108 +1,76 @@
 import type { ReactNode } from 'react'
+import { Plus } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
-import { NAV_ITEMS } from './navItems'
+import { useMovementForm } from '../features/movements/movementForm'
 import { useAuth } from '../lib/auth/useAuth'
+import { Avatar } from './Avatar'
 import { BottomNav } from './BottomNav'
-import { FloatingProfileButton } from './FloatingProfileButton'
+import { Logo } from './Logo'
+import { isActive, SIDEBAR_GROUPS } from './navItems'
+import { Button } from './ui/Button'
 
-function isActive(pathname: string, to: string, matchPrefix?: boolean): boolean {
-  if (to === '/') return pathname === '/'
-  return matchPrefix ? pathname.startsWith(to) : pathname === to
+function sidebarLinkClass(active: boolean): string {
+  return `flex min-h-10 items-center gap-3 rounded-input px-3 text-sm font-medium transition-colors ${
+    active ? 'bg-line text-ink' : 'text-soft hover:bg-line/50 hover:text-ink'
+  }`
 }
 
-function Logo() {
-  return <img src="/apple-touch-icon.png" alt="" className="h-7 w-7 shrink-0 rounded-md" />
-}
-
-function NavLinks() {
+function Sidebar() {
   const { pathname } = useLocation()
-
-  return (
-    <nav className="flex flex-col gap-1 px-3">
-      {NAV_ITEMS.map((item) => {
-        const active = isActive(pathname, item.to, item.matchPrefix)
-        const Icon = item.icon
-        return (
-          <Link
-            key={item.to}
-            to={item.to}
-            className={`flex items-center gap-3 rounded-button px-3 py-2.5 text-sm font-medium transition-colors ${
-              active ? 'bg-charcoal text-warm-white' : 'text-charcoal hover:bg-bone'
-            }`}
-          >
-            <Icon size={18} strokeWidth={2} />
-            {item.label}
-          </Link>
-        )
-      })}
-    </nav>
-  )
-}
-
-// Botón de perfil del sidebar de escritorio: foto de Google si iniciaste
-// sesión así, o la inicial de tu nombre/correo como respaldo. En móvil este
-// mismo rol lo cumple FloatingProfileButton (esquina superior derecha).
-function ProfileButton() {
   const { user } = useAuth()
-  const { pathname } = useLocation()
-
-  const avatarUrl = user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture ?? null
-  const displayName = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? user?.email ?? ''
-  const initial = displayName.charAt(0).toUpperCase()
-  const active = pathname === '/configuracion'
+  const openMovementForm = useMovementForm()
+  const name = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? user?.email
 
   return (
-    <Link
-      to="/configuracion"
-      className={`flex items-center gap-3 rounded-button px-3 py-2.5 text-sm font-medium transition-colors ${
-        active ? 'bg-charcoal text-warm-white' : 'text-charcoal hover:bg-bone'
-      }`}
-    >
-      {avatarUrl ? (
-        <img
-          src={avatarUrl}
-          alt=""
-          className="h-7 w-7 shrink-0 rounded-full object-cover"
-          referrerPolicy="no-referrer"
-        />
-      ) : (
-        <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-            active ? 'bg-warm-white text-charcoal' : 'bg-bone text-charcoal'
-          }`}
-        >
-          {initial}
-        </span>
-      )}
-      <span className="truncate">{displayName}</span>
-    </Link>
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-sunken/60 p-4 md:flex">
+      <Link to="/" className="flex items-center gap-2.5 px-2 pt-2 text-lg font-semibold tracking-tight">
+        <Logo />
+        Contas
+      </Link>
+      <Button size="sm" onClick={() => openMovementForm()}>
+        <Plus size={18} />
+        Nuevo movimiento
+      </Button>
+      <nav aria-label="Principal" className="flex flex-col gap-5">
+        {SIDEBAR_GROUPS.map((group) => (
+          <div key={group[0].to} className="flex flex-col gap-0.5">
+            {group.map((item) => {
+              const active = isActive(pathname, item.to)
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={sidebarLinkClass(active)}
+                >
+                  <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                  {item.label}
+                </Link>
+              )
+            })}
+          </div>
+        ))}
+      </nav>
+      <Link
+        to="/configuracion"
+        aria-label="Configuración"
+        className={`mt-auto ${sidebarLinkClass(isActive(pathname, '/configuracion'))}`}
+      >
+        <Avatar size={28} />
+        <span className="truncate">{name}</span>
+      </Link>
+    </aside>
   )
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-warm-white">
-      {/* Sidebar fija — solo desde md hacia arriba (tablet/laptop). Sin cambios. */}
-      <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:overflow-y-auto md:border-r md:border-bone md:bg-ivory">
-        <div className="flex items-center gap-2 px-6 py-6">
-          <Logo />
-          <span className="text-lg font-semibold text-charcoal">Contas</span>
-        </div>
-        <NavLinks />
-        <div className="mt-auto border-t border-bone p-3">
-          <ProfileButton />
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* En móvil: sin barra superior — el avatar flotante y la barra de
-            abajo cubren navegación y perfil; cada pantalla ya trae su propio
-            título vía PageHeader. pb-20 dejar espacio para no tapar contenido
-            con la barra fija de abajo. */}
-        <FloatingProfileButton />
-        <main className="min-w-0 flex-1 pb-20 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:pb-0 md:pt-0">{children}</main>
-        <BottomNav />
-      </div>
+    <div className="flex min-h-dvh">
+      <Sidebar />
+      <main className="min-w-0 flex-1 pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+        {children}
+      </main>
+      <BottomNav />
     </div>
   )
 }
