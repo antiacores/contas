@@ -11,6 +11,8 @@ export const EXPORT_COLUMNS = [
   'Monto',
   'Moneda',
   'Monto recibido',
+  'Nota',
+  'Etiquetas',
 ] as const
 
 export interface ExportRow {
@@ -23,6 +25,8 @@ export interface ExportRow {
   amount: number // con signo, visto desde "Cuenta": lo que sale es negativo
   currency: string
   received: number | null // solo en traspasos entre monedas, en la moneda de "Cuenta destino"
+  note: string
+  tags: string
 }
 
 // Del más antiguo al más reciente, que es como se lee un estado de cuenta.
@@ -38,5 +42,7 @@ export function buildExportRows(movements: Movement[], defaultCurrency: string):
     amount: signedAmount(movement),
     currency: movement.account_currency ?? defaultCurrency,
     received: movement.transfer_amount ?? null,
+    note: movement.note ?? '',
+    tags: movement.tags.join(', '),
   }))
 }

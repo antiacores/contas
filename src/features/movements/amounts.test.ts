@@ -15,6 +15,8 @@ function movement(data: Partial<Movement>): Movement {
     description: null,
     amount: 100,
     transfer_amount: null,
+    note: null,
+    tags: [],
     date: '2026-12-21',
     created_at: '',
     account_currency: 'MXN',
@@ -59,7 +61,14 @@ describe('cashFlow', () => {
 
 describe('searchMovements', () => {
   const list = [
-    movement({ id: 'cena', description: 'Cena con amigas', category_name: 'Restaurantes', amount: 1070 }),
+    movement({
+      id: 'cena',
+      description: 'Cena con amigas',
+      category_name: 'Restaurantes',
+      amount: 1070,
+      note: 'Cumpleaños de Eva',
+      tags: ['regalo'],
+    }),
     movement({ id: 'quincena', description: 'Quincena', category_name: 'Nómina', type: 'ingreso', amount: 24500 }),
   ]
   const ids = (text: string) => searchMovements(list, text).map((item) => item.id)
@@ -67,6 +76,10 @@ describe('searchMovements', () => {
   it('ignora acentos y mayúsculas', () => expect(ids('NOMINA')).toEqual(['quincena']))
   it('busca desde el inicio de la palabra', () => expect(ids('cena')).toEqual(['cena']))
   it('combina palabras de distintos campos', () => expect(ids('amigas rest')).toEqual(['cena']))
+  it('encuentra por nota y por etiqueta', () => {
+    expect(ids('eva')).toEqual(['cena'])
+    expect(ids('#regalo')).toEqual(['cena'])
+  })
   it('encuentra por monto', () => expect(ids('$1,070')).toEqual(['cena']))
 })
 

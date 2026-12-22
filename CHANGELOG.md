@@ -2,6 +2,14 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.14.0 · 2026-12-21
+
+### Nuevo
+
+- Notas y etiquetas en los movimientos. Aparecen al tocar "Agregar nota o etiquetas", y las etiquetas que más usas se eligen con un toque.
+- La búsqueda de movimientos también encuentra por nota y por etiqueta.
+- CSV y Excel incluyen nota y etiquetas, y al importar un respaldo de Contas se recuperan.
+
 ## 0.13.0 · 2026-12-21
 
 ### Nuevo

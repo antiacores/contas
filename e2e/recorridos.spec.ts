@@ -65,6 +65,31 @@ test('registrar un gasto baja el saldo y cuenta en su presupuesto', async ({ pag
   await expect(page.getByText('Quedan $750')).toBeVisible()
 })
 
+test('una etiqueta se guarda, se vuelve a ver y se puede buscar', async ({ page }) => {
+  await pesos()
+  await signIn(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('input[inputmode=decimal]').fill('300')
+  await dialog.getByLabel('Descripción').fill('Cena')
+  await dialog.getByRole('button', { name: 'Agregar nota o etiquetas' }).click()
+  await dialog.getByLabel('Nota').fill('Ana me debe la mitad')
+  await dialog.getByLabel('Etiquetas').fill('Viaje, #oaxaca')
+  await save(page, 'Guardar')
+  await expect(page.getByText('Gasto guardado')).toBeVisible()
+
+  await page.goto('/movimientos')
+  await page.getByRole('searchbox').fill('oaxaca')
+  await page.getByText('Cena').click()
+  await expect(dialog.getByLabel('Nota')).toHaveValue('Ana me debe la mitad')
+  await expect(dialog.getByLabel('Etiquetas')).toHaveValue('viaje, oaxaca')
+  await dialog.getByRole('button', { name: 'viaje', exact: true }).click()
+  await save(page, 'Guardar')
+  await expect(page.getByText('#viaje')).toHaveCount(0)
+  await expect(page.getByText('#oaxaca')).toBeVisible()
+})
+
 test('un traspaso entre monedas mueve cada saldo en la suya', async ({ page }) => {
   await pesos()
   await insert('accounts', { name: 'Dólares', type: 'ahorro', currency: 'USD', initial_balance: 0 })

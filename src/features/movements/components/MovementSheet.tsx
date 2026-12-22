@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AmountField, Chip, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
 import { buttonClass } from '../../../components/ui/buttonClass'
+import { Button } from '../../../components/ui/Button'
 import { FormSheet } from '../../../components/ui/FormSheet'
 import { Sheet } from '../../../components/ui/Sheet'
 import { Skeleton } from '../../../components/ui/states'
@@ -15,6 +16,7 @@ import type { Category } from '../../categories/types'
 import { useCategories } from '../../categories/useCategories'
 import { createMovement, deleteMovement, updateMovement } from '../api/movements'
 import type { Movement, MovementType } from '../types'
+import { frequentTags, parseTags, toggleTag } from '../tags'
 import { useMovements } from '../useMovements'
 
 const LAST_ACCOUNT_KEY = 'contas:last-account'
@@ -95,6 +97,10 @@ function MovementForm({
   const [received, setReceived] = useState(movement?.transfer_amount ? amountToInput(movement.transfer_amount) : null)
   const [categoryId, setCategoryId] = useState(movement?.category_id ?? '')
   const [description, setDescription] = useState(movement?.description ?? '')
+  const [note, setNote] = useState(movement?.note ?? '')
+  const [tagsText, setTagsText] = useState(movement?.tags.join(', ') ?? '')
+  // Escondidas al empezar: registrar un gasto debe seguir siendo cosa de segundos.
+  const [showDetails, setShowDetails] = useState(Boolean(movement?.note || movement?.tags.length))
   const [date, setDate] = useState(movement?.date ?? today())
 
   const account = accounts.find((item) => item.id === accountId) ?? accounts[0]
@@ -110,6 +116,8 @@ function MovementForm({
         recent,
       )
     : []
+  const tags = parseTags(tagsText)
+  const suggestedTags = frequentTags(recent)
   const credit =
     account.type === 'credito' && account.credit_limit != null ? account.credit_limit + account.current_balance : null
 
@@ -140,6 +148,8 @@ function MovementForm({
       transfer_amount: isExchange ? parseAmount(receivedText) : null,
       category_id: options.some((category) => category.id === categoryId) ? categoryId : null,
       description: description.trim() || null,
+      note: note.trim() || null,
+      tags,
       date,
     }
     if (movement) await updateMovement(movement.id, input)
@@ -265,6 +275,40 @@ function MovementForm({
         value={description}
         onChange={(event) => setDescription(event.target.value)}
       />
+
+      {showDetails ? (
+        <>
+          <TextField
+            label="Nota"
+            placeholder="Ej. Ana me debe la mitad"
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <div className="flex min-w-0 flex-col gap-2">
+            <TextField
+              label="Etiquetas"
+              hint="Sepáralas con comas. Después puedes buscarlas en Movimientos."
+              placeholder="Ej. viaje, regalo"
+              autoCapitalize="none"
+              value={tagsText}
+              onChange={(event) => setTagsText(event.target.value)}
+            />
+            {suggestedTags.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {suggestedTags.map((tag) => (
+                  <Chip key={tag} selected={tags.includes(tag)} onClick={() => setTagsText(toggleTag(tagsText, tag))}>
+                    {tag}
+                  </Chip>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => setShowDetails(true)}>
+          Agregar nota o etiquetas
+        </Button>
+      )}
     </FormSheet>
   )
 }

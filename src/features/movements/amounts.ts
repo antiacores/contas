@@ -48,7 +48,7 @@ export function cashFlow(movements: Movement[], convert: Convert): CashFlow {
   return { income, expenses, net: income - expenses }
 }
 
-// Busca en descripción, categoría, cuenta y monto, sin importar acentos ni mayúsculas.
+// Busca en descripción, nota, etiquetas, categoría, cuenta y monto, sin importar acentos ni mayúsculas.
 // Compara con el inicio de cada palabra: "cena" no debe encontrar "quincena".
 export function searchMovements(movements: Movement[], text: string): Movement[] {
   const words = normalizeText(text).split(' ').filter(Boolean)
@@ -56,13 +56,15 @@ export function searchMovements(movements: Movement[], text: string): Movement[]
     const haystack = normalizeText(
       [
         movementTitle(movement),
+        movement.note,
+        ...movement.tags,
         movement.category_name,
         movement.account_name,
         movement.transfer_account_name,
         movement.amount.toFixed(2),
       ].join(' '),
     )
-    return words.every((word) => ` ${haystack}`.includes(` ${word.replace(/^\$|,/g, '')}`))
+    return words.every((word) => ` ${haystack}`.includes(` ${word.replace(/^[$#]|,/g, '')}`))
   })
 }
 
