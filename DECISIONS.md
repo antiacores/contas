@@ -140,4 +140,4 @@
 - **Decisión:** Si un servicio no está en la lista de Contas, su nombre se manda a logo.dev para pedir el logo. Si no existe, se ven las iniciales.
 - **Motivo:** Antía quiere ver el logo de todo lo que paga, y una lista propia nunca estaría completa.
 - **Privacidad:** logo.dev recibe el nombre escrito, nunca montos, fechas ni cuentas. Los nombres comunes, como "Renta" o "Psicóloga", no se mandan.
-- **Límite:** si dos empresas se llaman igual puede salir el logo de la otra. Se corrige agregando el servicio a `services.ts` con su página.
+- **Límite:** logo.dev elige la empresa de nombre más parecido y a veces se equivoca ("CFE" daba el logo de otra). Se corrige agregando el servicio a `services.ts` con su página.

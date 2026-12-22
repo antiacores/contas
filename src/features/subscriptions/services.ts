@@ -41,14 +41,22 @@ export const SUBSCRIPTION_SERVICES: SubscriptionService[] = [
   { name: 'Wellhub', domain: 'wellhub.com' },
   { name: 'Anytime Fitness', domain: 'anytimefitness.com' },
   { name: 'Smart Fit', domain: 'smartfit.com.mx' },
+  { name: 'Sports World', domain: 'sportsworld.com.mx' },
   { name: 'Uber One', domain: 'uber.com' },
   { name: 'Rappi Pro', domain: 'rappi.com' },
   { name: 'Mercado Libre', domain: 'mercadolibre.com.mx' },
+  { name: 'Mercado Pago', domain: 'mercadopago.com.mx' },
+  { name: 'Cinépolis Klic', domain: 'cinepolis.com' },
+  { name: 'Kindle Unlimited', domain: 'amazon.com' },
   { name: 'Telcel', domain: 'telcel.com' },
   { name: 'Telmex', domain: 'telmex.com' },
   { name: 'Totalplay', domain: 'totalplay.com.mx' },
   { name: 'izzi', domain: 'izzi.mx' },
   { name: 'Megacable', domain: 'megacable.com.mx' },
+  { name: 'AT&T', domain: 'att.com' },
+  { name: 'Dish', domain: 'dish.com.mx' },
+  { name: 'CFE', domain: 'cfe.mx' },
+  { name: 'GNP', domain: 'gnp.com.mx' },
 ]
 
 // Pagos que no son de una marca. Buscarlos traería el logo de una empresa que por
