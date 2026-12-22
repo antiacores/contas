@@ -8,14 +8,23 @@ import { FormError } from '../../../lib/FormError'
 import { amountToInput, parseAmount } from '../../../lib/format'
 import { CURRENCY_LABELS, type Currency } from '../../../lib/settings/types'
 import { useSettings } from '../../../lib/settings/useSettings'
+import type { CardSchedule } from '../../payments/cards'
 import { createAccount, deleteAccount, updateAccount } from '../api/accounts'
 import { BANKS, getBankById } from '../banks'
 import { ACCOUNT_TYPE_LABELS, type Account, type AccountType } from '../types'
+import { NextCardPayment } from './NextCardPayment'
 
 const OTHER_BANK = 'otro'
 const DEFAULT_COLOR = '#817768'
+const DAYS = Array.from({ length: 31 }, (_, index) => index + 1)
 
-export function AccountSheet({ account, onClose }: { account: Account | null; onClose: () => void }) {
+interface AccountSheetProps {
+  account: Account | null
+  card?: CardSchedule // si es una tarjeta con día de corte y de pago
+  onClose: () => void
+}
+
+export function AccountSheet({ account, card, onClose }: AccountSheetProps) {
   const { settings } = useSettings()
   const knownBank = getBankById(account?.bank ?? null)
   const [name, setName] = useState(account?.name ?? '')
@@ -27,6 +36,8 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
   // En crédito lo normal es deber; en las demás, tener dinero.
   const [isNegative, setIsNegative] = useState(account ? account.initial_balance < 0 : false)
   const [creditLimit, setCreditLimit] = useState(account?.credit_limit ? amountToInput(account.credit_limit) : '')
+  const [cutoffDay, setCutoffDay] = useState(String(account?.cutoff_day ?? ''))
+  const [dueDay, setDueDay] = useState(String(account?.due_day ?? ''))
 
   const isCredit = type === 'credito'
 
@@ -40,6 +51,9 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
       limit = parseAmount(creditLimit)
       if (!limit) throw new FormError('Revisa el límite de crédito.')
     }
+    if (isCredit && Boolean(cutoffDay) !== Boolean(dueDay)) {
+      throw new FormError('Elige el día de corte y también el de pago.')
+    }
 
     const input = {
       name: name.trim(),
@@ -49,6 +63,8 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
       currency,
       initial_balance: isCredit || isNegative ? -parsedBalance || 0 : parsedBalance,
       credit_limit: limit,
+      cutoff_day: isCredit && cutoffDay ? Number(cutoffDay) : null,
+      due_day: isCredit && dueDay ? Number(dueDay) : null,
     }
     if (account) await updateAccount(account.id, input)
     else await createAccount(input)
@@ -71,6 +87,7 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
           : undefined
       }
     >
+      {account && card && <NextCardPayment card={card} currency={account.currency} />}
       {account && (
         <Link to={`/movimientos?cuenta=${account.id}`} className={buttonClass('secondary')}>
           <ArrowRightLeft size={18} aria-hidden="true" />
@@ -132,6 +149,17 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
           onChange={(event) => setCreditLimit(event.target.value)}
         />
       )}
+      {isCredit && (
+        <div className="flex flex-col gap-1.5">
+          <div className="grid grid-cols-2 gap-3">
+            <DayField label="Día de corte" value={cutoffDay} onChange={setCutoffDay} />
+            <DayField label="Día de pago" value={dueDay} onChange={setDueDay} />
+          </div>
+          <p className="text-[13px] text-muted">
+            Vienen en tu estado de cuenta. Con ellos Contas calcula cuánto te tocará pagar.
+          </p>
+        </div>
+      )}
 
       <AmountField
         label={isCredit ? (account ? 'Lo que debías al empezar' : 'Lo que debes hoy') : 'Saldo al empezar'}
@@ -157,5 +185,18 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
         />
       )}
     </FormSheet>
+  )
+}
+
+function DayField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <SelectField label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">Sin elegir</option>
+      {DAYS.map((day) => (
+        <option key={day} value={day}>
+          {day}
+        </option>
+      ))}
+    </SelectField>
   )
 }

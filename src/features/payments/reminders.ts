@@ -25,6 +25,11 @@ function repeatRule({ date, day, frequency, times }: ScheduledPayment): string {
   return `FREQ=MONTHLY;BYMONTHDAY=${days};BYSETPOS=-1${end}`
 }
 
+// Lo de una tarjeta cambia cada mes: una cifra fija en el calendario sería falsa.
+function describe({ approximate, amountAt, currency }: ScheduledPayment): string {
+  return approximate ? 'Revisa en Contas cuánto toca este mes.' : formatCurrency(amountAt(0), currency ?? 'MXN')
+}
+
 function escapeText(text: string): string {
   return text.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
 }
@@ -67,7 +72,7 @@ export function buildReminders(payments: ScheduledPayment[], reminder: ReminderD
         `DTEND;VALUE=DATE:${compact(addDays(payment.date, 1))}`,
         `RRULE:${repeatRule(payment)}`,
         `SUMMARY:${title}`,
-        `DESCRIPTION:${escapeText(formatCurrency(payment.amount, payment.currency ?? 'MXN'))}`,
+        `DESCRIPTION:${escapeText(describe(payment))}`,
         'TRANSP:TRANSPARENT',
         'BEGIN:VALARM',
         'ACTION:DISPLAY',

@@ -15,6 +15,7 @@ import { Button } from '../../components/ui/Button'
 import { ListCard, Page } from '../../components/ui/layout'
 import { EmptyState, ErrorNote, ListSkeleton } from '../../components/ui/states'
 import { useToast } from '../../components/ui/toast'
+import { useScheduledPayments } from '../payments/useScheduledPayments'
 import { reorderAccounts } from './api/accounts'
 import { AccountRow } from './components/AccountRow'
 import { AccountSheet } from './components/AccountSheet'
@@ -23,6 +24,7 @@ import { useAccounts } from './useAccounts'
 
 export function AccountsPage() {
   const { accounts, loading, error } = useAccounts()
+  const { cards } = useScheduledPayments()
   const queryClient = useQueryClient()
   const showToast = useToast()
   const [sheet, setSheet] = useState<{ account: Account | null } | null>(null)
@@ -72,14 +74,25 @@ export function AccountsPage() {
           <SortableContext items={accounts.map((account) => account.id)} strategy={verticalListSortingStrategy}>
             <ListCard>
               {accounts.map((account) => (
-                <AccountRow key={account.id} account={account} onOpen={() => setSheet({ account })} />
+                <AccountRow
+                  key={account.id}
+                  account={account}
+                  card={cards.find((card) => card.id === account.id)}
+                  onOpen={() => setSheet({ account })}
+                />
               ))}
             </ListCard>
           </SortableContext>
         </DndContext>
       )}
 
-      {sheet && <AccountSheet account={sheet.account} onClose={() => setSheet(null)} />}
+      {sheet && (
+        <AccountSheet
+          account={sheet.account}
+          card={cards.find((card) => card.id === sheet.account?.id)}
+          onClose={() => setSheet(null)}
+        />
+      )}
     </Page>
   )
 }

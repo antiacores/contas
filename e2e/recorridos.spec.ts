@@ -271,6 +271,43 @@ test('una compra a meses dentro de una tarjeta baja lo que se debe en ella', asy
   await expectBalance(page, 'Tarjeta', '-$2,000.00')
 })
 
+test('una tarjeta con corte y pago dice cuánto tocará pagar', async ({ page }) => {
+  const payroll = await pesos()
+  const card = await insert('accounts', { name: 'Tarjeta', type: 'credito', initial_balance: -13000 })
+  await insert('movements', { account_id: card, type: 'gasto', amount: 500, date: '2026-12-18' }) // después del corte
+  await insert('debts', {
+    name: 'Reloj',
+    total_amount: 10000,
+    monthly_payment: 1000,
+    next_due_date: '2026-12-26',
+    account_id: payroll,
+    card_id: card,
+  })
+  await signIn(page)
+  await page.goto('/cuentas')
+  await page.getByText('Tarjeta', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Día de corte').selectOption('16')
+  await save(page, 'Guardar cambios')
+  await expect(dialog.getByText('Elige el día de corte y también el de pago.')).toBeVisible()
+  await dialog.getByLabel('Día de pago').selectOption('26')
+  await save(page, 'Guardar cambios')
+  await expect(page.getByText('Pagarás cerca de $4,000 el 26 dic')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByText('Tarjeta', { exact: true }).click()
+  await expect(dialog.getByText('$4,000.00')).toBeVisible()
+  await expect(dialog.getByText('Incluye la mensualidad de Reloj.')).toBeVisible()
+
+  // La mensualidad ya va en el pago de la tarjeta: no se repite.
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Tarjeta En 5 días · aproximado $4,000.00' })).toBeVisible()
+  await expect(page.getByText('Reloj')).toHaveCount(0)
+  await page.goto('/calendario')
+  await page.getByRole('button', { name: 'Mes siguiente' }).click()
+  await expect(page.getByRole('link', { name: /Tarjeta .*\$1,500\.00/ })).toBeVisible()
+})
+
 test('apartar dinero en un ahorro lo descuenta de la cuenta', async ({ page }) => {
   await pesos()
   const goal = await insert('goals', { name: 'Viaje', target_amount: 2000 })

@@ -11,27 +11,22 @@ import { useSettings } from '../../lib/settings/useSettings'
 import { useCurrencyRates } from '../../lib/useCurrencyRates'
 import { formatPeriod, getPeriodRange, shiftPeriod } from '../budgets/dateRange'
 import { currentPeriod } from '../budgets/types'
-import { useDebts } from '../debts/useDebts'
-import { useSubscriptions } from '../subscriptions/useSubscriptions'
 import { MonthGrid } from './components/MonthGrid'
 import { Reminders } from './components/Reminders'
-import { paymentDates, scheduledPayments } from './schedule'
+import { paymentDates } from './schedule'
+import { useScheduledPayments } from './useScheduledPayments'
 
 export function CalendarPage() {
   const { settings } = useSettings()
-  const subscriptions = useSubscriptions()
-  const debts = useDebts()
+  const { payments, loading, error } = useScheduledPayments()
   const [period, setPeriod] = useState(currentPeriod)
   const [selected, setSelected] = useState<string | null>(null)
 
-  const payments = scheduledPayments(subscriptions.subscriptions, debts.debts)
   const rates = useCurrencyRates(
     payments.map((payment) => payment.currency ?? settings.currency),
     settings.currency,
   )
 
-  const loading = subscriptions.loading || debts.loading
-  const error = subscriptions.error ?? debts.error
   const { start, end } = getPeriodRange(period)
   const now = today()
   const isCurrentMonth = start <= now && now <= end
@@ -109,6 +104,7 @@ export function CalendarPage() {
                       subtitle={
                         <span className={date < now ? 'text-error-ink' : ''}>
                           {isCurrentMonth ? formatDueDate(date) : formatFullDay(date)}
+                          {payment.approximate && ' · aproximado'}
                         </span>
                       }
                       value={formatCurrency(amount, payment.currency ?? settings.currency)}
