@@ -73,3 +73,10 @@
 - **Motivo:** La app hacía dos o tres cambios seguidos. Si la conexión fallaba en medio, quedaba el gasto sin avanzar la fecha, y al reintentar se cobraba dos veces.
 - **Pagos repetidos:** la app envía la fecha de pago que muestra; si en la base ya es otra, el pago se rechaza.
 - **Permisos:** las funciones corren con los permisos de quien las llama, no con los de administración.
+
+## D-012 · Un traspaso entre monedas guarda los dos montos
+
+- **Fecha:** 2026-12-21
+- **Decisión:** `movements.transfer_amount` guarda lo que llega, en la moneda de la cuenta destino. Vacío significa que llegó lo mismo que salió.
+- **Motivo:** Con un solo monto, uno de los dos saldos quedaba mal. Guardar lo que llegó de verdad incluye la comisión y el tipo de cambio del banco.
+- **Alternativas descartadas:** guardar el tipo de cambio, porque el redondeo no siempre da el saldo del banco; registrar un gasto y un ingreso, porque infla los gastos del mes.

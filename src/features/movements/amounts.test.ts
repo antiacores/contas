@@ -14,6 +14,7 @@ function movement(data: Partial<Movement>): Movement {
     type: 'gasto',
     description: null,
     amount: 100,
+    transfer_amount: null,
     date: '2026-12-21',
     created_at: '',
     account_currency: 'MXN',
@@ -28,6 +29,12 @@ describe('signedAmount', () => {
     const transfer = movement({ type: 'transferencia', transfer_account_id: 'ahorro' })
     expect(signedAmount(transfer, 'ahorro')).toBe(100)
     expect(signedAmount(transfer, 'nomina')).toBe(-100)
+  })
+
+  it('entre monedas, cada cuenta ve lo suyo', () => {
+    const exchange = movement({ type: 'transferencia', transfer_account_id: 'usd', amount: 1820, transfer_amount: 100 })
+    expect(signedAmount(exchange, 'usd')).toBe(100)
+    expect(signedAmount(exchange, 'nomina')).toBe(-1820)
   })
 
   it('un ajuste conserva su signo', () => {

@@ -1,5 +1,6 @@
 import { MONTH_NAMES, toISODate } from '../../lib/dates'
 import type { Account } from '../accounts/types'
+import { receivedAmount } from '../movements/amounts'
 import type { Movement } from '../movements/types'
 import type { GoalContribution } from '../goals/types'
 
@@ -29,7 +30,7 @@ function netWorthAt(
     if (movement.date > cutoff) continue
     const isIncoming = movement.type === 'ingreso' || movement.type === 'ajuste'
     add(movement.account_id, isIncoming ? movement.amount : -movement.amount)
-    if (movement.type === 'transferencia') add(movement.transfer_account_id, movement.amount)
+    if (movement.type === 'transferencia') add(movement.transfer_account_id, receivedAmount(movement))
   }
 
   let saved = 0

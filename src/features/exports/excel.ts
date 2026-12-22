@@ -1,7 +1,7 @@
 import writeExcelFile from 'write-excel-file/browser'
 import { EXPORT_COLUMNS, type ExportRow } from './rows'
 
-const COLUMN_WIDTHS = [12, 12, 34, 20, 22, 22, 14, 10]
+const COLUMN_WIDTHS = [12, 12, 34, 20, 22, 22, 14, 10, 16]
 
 // Excel guarda fechas sin zona horaria y la librería las lee en UTC: con la
 // medianoche de México, el día seguiría bien pero con seis horas de más.
@@ -22,6 +22,7 @@ export async function createExcel(rows: ExportRow[]): Promise<Blob> {
     text(row.transferAccount),
     { value: row.amount, type: Number, format: '#,##0.00' },
     text(row.currency),
+    row.received === null ? null : { value: row.received, type: Number, format: '#,##0.00' },
   ])
 
   return writeExcelFile([header, ...data], {

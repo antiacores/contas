@@ -10,6 +10,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Fase 9: exportar a CSV, Excel y PDF (0.10.0)
 - [x] Importar movimientos desde CSV (0.11.0)
 - [x] Esquema de la base en el repositorio y pagos en un solo paso (0.11.1)
+- [x] Traspasos entre cuentas de distinta moneda (0.12.0)
 
 ## Fase 10 · Versión 1.0
 
@@ -17,7 +18,6 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 
 ## Necesitan cambios en la base de datos
 
-- [ ] Traspasos entre cuentas de distinta moneda (guardar el monto que llega). Hoy la app no los permite
 - [ ] Etiquetas, notas, hora y comprobante en movimientos
 
 ## Después

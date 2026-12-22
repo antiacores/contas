@@ -11,6 +11,7 @@ export type Field =
   | 'account'
   | 'transferAccount'
   | 'currency'
+  | 'received'
 
 export type Columns = Partial<Record<Field, number>>
 
@@ -27,6 +28,7 @@ const NAMES: Record<Field, string[]> = {
   account: ['cuenta', 'account'],
   transferAccount: ['cuenta destino'],
   currency: ['moneda', 'divisa', 'currency'],
+  received: ['monto recibido'],
 }
 
 function matchHeader(row: string[]): Columns {

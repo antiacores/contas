@@ -1,6 +1,11 @@
 import { normalizeText } from '../../lib/text'
 import type { Movement } from './types'
 
+// Lo que llega a la otra cuenta, en la moneda de esa cuenta.
+export function receivedAmount(movement: Pick<Movement, 'amount' | 'transfer_amount'>): number {
+  return movement.transfer_amount ?? movement.amount
+}
+
 // Monto con su signo, visto desde una cuenta. Sin cuenta, una transferencia es
 // neutra: el dinero solo cambió de lugar.
 export function signedAmount(movement: Movement, accountId?: string): number {
@@ -10,7 +15,7 @@ export function signedAmount(movement: Movement, accountId?: string): number {
     case 'gasto':
       return -movement.amount
     case 'transferencia':
-      return accountId && movement.transfer_account_id === accountId ? movement.amount : -movement.amount
+      return accountId && movement.transfer_account_id === accountId ? receivedAmount(movement) : -movement.amount
     case 'ajuste':
       return movement.amount // ya se guarda con su signo
   }
