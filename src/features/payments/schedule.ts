@@ -1,6 +1,7 @@
-import { addDays, addMonths } from '../../lib/dates'
+import { addDays } from '../../lib/dates'
 import type { Debt } from '../debts/types'
 import type { Subscription, SubscriptionFrequency } from '../subscriptions/types'
+import { monthsLater, paymentDay } from './paymentDay'
 
 // Un pago que se repite: una suscripción activa o la mensualidad de una deuda.
 export interface ScheduledPayment {
@@ -9,6 +10,7 @@ export interface ScheduledPayment {
   amount: number
   currency: string | undefined
   date: string // el siguiente que toca pagar
+  day: number // día del mes en que se paga, aunque `date` venga recortada
   frequency: SubscriptionFrequency
   times: number | null // cuántos pagos faltan; null si no tiene fin
   lastAmount: number // en una deuda, el último pago suele ser menor
@@ -32,6 +34,7 @@ export function scheduledPayments(subscriptions: Subscription[], debts: Debt[]):
         amount: subscription.amount,
         currency: subscription.currency,
         date: subscription.next_payment_date,
+        day: paymentDay(subscription.next_payment_date, subscription.payment_day),
         frequency: subscription.frequency,
         times: null,
         lastAmount: subscription.amount,
@@ -47,6 +50,7 @@ export function scheduledPayments(subscriptions: Subscription[], debts: Debt[]):
           amount: Math.min(debt.monthly_payment, debt.remaining_balance),
           currency: debt.account_currency,
           date: debt.next_due_date,
+          day: paymentDay(debt.next_due_date, debt.payment_day),
           frequency: 'mensual' as const,
           times,
           lastAmount: Math.round((debt.remaining_balance - debt.monthly_payment * (times - 1)) * 100) / 100,
@@ -65,9 +69,9 @@ function dateAt(payment: ScheduledPayment, index: number): string {
     case 'quincenal':
       return addDays(payment.date, 14 * index)
     case 'mensual':
-      return addMonths(payment.date, index)
+      return monthsLater(payment.date, index, payment.day)
     case 'anual':
-      return addMonths(payment.date, 12 * index)
+      return monthsLater(payment.date, 12 * index, payment.day)
   }
 }
 

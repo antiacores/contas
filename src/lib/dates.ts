@@ -17,6 +17,10 @@ export function today(): string {
   return toISODate(new Date())
 }
 
+export function dayOfMonth(isoDate: string): number {
+  return parseISODate(isoDate).getDate()
+}
+
 export function addDays(isoDate: string, days: number): string {
   const date = parseISODate(isoDate)
   date.setDate(date.getDate() + days)
@@ -25,11 +29,11 @@ export function addDays(isoDate: string, days: number): string {
 
 // Suma meses respetando el fin de mes: 31 de enero + 1 mes = 28 de febrero,
 // no 3 de marzo como haría `setMonth` por sí solo.
-export function addMonths(isoDate: string, months: number): string {
+// `day` es el día que se busca, por si la fecha ya venía recortada.
+export function addMonths(isoDate: string, months: number, day = dayOfMonth(isoDate)): string {
   const date = parseISODate(isoDate)
   const lastDay = new Date(date.getFullYear(), date.getMonth() + months + 1, 0)
-  const day = Math.min(date.getDate(), lastDay.getDate())
-  return toISODate(new Date(lastDay.getFullYear(), lastDay.getMonth(), day))
+  return toISODate(new Date(lastDay.getFullYear(), lastDay.getMonth(), Math.min(day, lastDay.getDate())))
 }
 
 export function daysUntil(isoDate: string): number {

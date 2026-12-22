@@ -81,7 +81,7 @@ export async function markSubscriptionAsPaid(subscription: Subscription): Promis
   const { error } = await supabase.rpc('pay_subscription', {
     p_subscription_id: subscription.id,
     p_due_date: subscription.next_payment_date,
-    p_next_date: advanceDate(subscription.next_payment_date, subscription.frequency),
+    p_next_date: advanceDate(subscription.next_payment_date, subscription.frequency, subscription.payment_day),
     p_amount: amountToCharge,
     p_description: description,
     p_date: today(),

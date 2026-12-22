@@ -2,6 +2,12 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.15.1 · 2026-12-21
+
+### Corregido
+
+- Una suscripción o deuda que se paga el 29, 30 o 31 ya no se queda en el 28 después de febrero: vuelve a su día.
+
 ## 0.15.0 · 2026-12-21
 
 ### Nuevo

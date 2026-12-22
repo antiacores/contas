@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Debt } from '../debts/types'
 import type { Subscription } from '../subscriptions/types'
+import { advanceDate } from '../subscriptions/dateUtils'
 import { buildReminders } from './reminders'
 import { paymentDates, scheduledPayments } from './schedule'
 
@@ -37,6 +38,17 @@ describe('fechas de pago', () => {
       ['2027-02-28', 249],
       ['2027-03-31', 249],
     ])
+  })
+
+  it('recuerda el día 31 aunque la fecha guardada sea del 28 de febrero', () => {
+    const cut = subscription({ next_payment_date: '2027-02-28', payment_day: 31 })
+    expect(dates([cut], [], '2027-03-01', '2027-04-30').map(([date]) => date)).toEqual(['2027-03-31', '2027-04-30'])
+    expect(advanceDate('2027-02-28', 'mensual', 31)).toBe('2027-03-31')
+    expect(advanceDate('2027-02-28', 'mensual', null)).toBe('2027-03-28')
+  })
+
+  it('si la fecha no es fin de mes, el día guardado no cuenta', () => {
+    expect(advanceDate('2027-03-15', 'mensual', 31)).toBe('2027-04-15')
   })
 
   it('repite por semana y por quincena', () => {
