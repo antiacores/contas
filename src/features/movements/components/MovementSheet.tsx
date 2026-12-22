@@ -9,15 +9,18 @@ import { Skeleton } from '../../../components/ui/states'
 import { today } from '../../../lib/dates'
 import { FormError } from '../../../lib/FormError'
 import { amountToInput, formatCurrency, parseAmount } from '../../../lib/format'
+import { useAuth } from '../../../lib/auth/useAuth'
 import { useCurrencyRates } from '../../../lib/useCurrencyRates'
 import type { Account } from '../../accounts/types'
 import { useAccounts } from '../../accounts/useAccounts'
 import type { Category } from '../../categories/types'
 import { useCategories } from '../../categories/useCategories'
 import { createMovement, deleteMovement, updateMovement } from '../api/movements'
-import type { Movement, MovementType } from '../types'
+import { removeReceipt, uploadReceipt } from '../api/receipts'
+import type { Movement, MovementInput, MovementType } from '../types'
 import { frequentTags, parseTags, toggleTag } from '../tags'
 import { useMovements } from '../useMovements'
+import { ReceiptField, type Receipt } from './ReceiptField'
 
 const LAST_ACCOUNT_KEY = 'contas:last-account'
 
@@ -87,6 +90,7 @@ function MovementForm({
   categories,
   onClose,
 }: MovementSheetProps & { accounts: Account[]; categories: Category[] }) {
+  const { user } = useAuth()
   const { movements: recent } = useMovements({ limit: 60 })
   const [type, setType] = useState<MovementType>(movement?.type ?? 'gasto')
   const [amount, setAmount] = useState(movement ? amountToInput(movement.amount) : '')
@@ -99,8 +103,11 @@ function MovementForm({
   const [description, setDescription] = useState(movement?.description ?? '')
   const [note, setNote] = useState(movement?.note ?? '')
   const [tagsText, setTagsText] = useState(movement?.tags.join(', ') ?? '')
+  const [receipt, setReceipt] = useState<Receipt>(movement?.receipt_path ?? null)
   // Escondidas al empezar: registrar un gasto debe seguir siendo cosa de segundos.
-  const [showDetails, setShowDetails] = useState(Boolean(movement?.note || movement?.tags.length))
+  const [showDetails, setShowDetails] = useState(
+    Boolean(movement?.note || movement?.tags.length || movement?.receipt_path),
+  )
   const [date, setDate] = useState(movement?.date ?? today())
 
   const account = accounts.find((item) => item.id === accountId) ?? accounts[0]
@@ -152,9 +159,28 @@ function MovementForm({
       tags,
       date,
     }
-    if (movement) await updateMovement(movement.id, input)
-    else await createMovement(input)
+    await saveWithReceipt(input)
     localStorage.setItem(LAST_ACCOUNT_KEY, account.id)
+  }
+
+  // Primero la foto y luego el movimiento, para que nunca apunte a una foto que no
+  // existe. Si el movimiento no se guarda, la foto nueva se quita.
+  async function saveWithReceipt(input: MovementInput) {
+    const uploaded = receipt instanceof Blob ? await uploadReceipt(user!.id, receipt) : null
+    const receipt_path = receipt instanceof Blob ? uploaded : receipt
+    try {
+      if (movement) await updateMovement(movement.id, { ...input, receipt_path })
+      else await createMovement({ ...input, receipt_path })
+    } catch (error) {
+      if (uploaded) void removeReceipt(uploaded)
+      throw error
+    }
+    if (movement?.receipt_path && movement.receipt_path !== receipt_path) void removeReceipt(movement.receipt_path)
+  }
+
+  async function handleDelete(saved: Movement) {
+    await deleteMovement(saved.id)
+    if (saved.receipt_path) void removeReceipt(saved.receipt_path)
   }
 
   return (
@@ -169,7 +195,7 @@ function MovementForm({
           ? {
               question: '¿Eliminar este movimiento? El saldo de la cuenta se ajustará.',
               success: 'Movimiento eliminado',
-              action: () => deleteMovement(movement.id),
+              action: () => handleDelete(movement),
             }
           : undefined
       }
@@ -303,10 +329,11 @@ function MovementForm({
               </div>
             )}
           </div>
+          <ReceiptField receipt={receipt} onChange={setReceipt} />
         </>
       ) : (
         <Button variant="secondary" size="sm" className="self-start" onClick={() => setShowDetails(true)}>
-          Agregar nota o etiquetas
+          Agregar nota, etiquetas o foto
         </Button>
       )}
     </FormSheet>

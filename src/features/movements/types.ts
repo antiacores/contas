@@ -14,6 +14,7 @@ export interface Movement {
   transfer_amount: number | null // lo que llega en un traspaso entre monedas; null = lo mismo que amount
   note: string | null
   tags: string[]
+  receipt_path: string | null // foto del comprobante; ver api/receipts.ts
   date: string
   created_at: string
   account_name?: string
@@ -38,7 +39,8 @@ export type MovementInput = Pick<
   | 'note'
   | 'tags'
   | 'date'
->
+> &
+  Partial<Pick<Movement, 'receipt_path'>>
 
 export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = {
   ingreso: 'Ingreso',

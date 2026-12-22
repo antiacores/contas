@@ -16,6 +16,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Notas y etiquetas en los movimientos (0.14.0)
 - [x] Calendario de pagos y recordatorios (0.15.0)
 - [x] Los pagos de fin de mes conservan su día (0.15.1)
+- [x] Foto del comprobante en los movimientos (0.16.0)
 
 ## Fase 10 · Versión 1.0
 
@@ -23,7 +24,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 
 ## Necesitan cambios en la base de datos
 
-- [ ] Hora y foto del comprobante en movimientos
+- [ ] Hora en los movimientos
 
 ## Después
 

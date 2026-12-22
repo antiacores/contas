@@ -2,6 +2,13 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.16.0 · 2026-12-21
+
+### Nuevo
+
+- Foto del comprobante en los movimientos: se toma o se elige en "Agregar nota, etiquetas o foto", y al tocarla se abre completa.
+- Las fotos son privadas y se guardan ligeras, sin el lugar donde se tomaron.
+
 ## 0.15.1 · 2026-12-21
 
 ### Corregido
