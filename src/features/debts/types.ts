@@ -7,7 +7,8 @@ export interface Debt {
   monthly_payment: number
   next_due_date: string
   payment_day: number | null // ver features/payments/paymentDay.ts
-  account_id: string
+  account_id: string // de dónde sale el dinero
+  card_id: string | null // tarjeta que ya incluye esta deuda en su saldo
   color: string
   active: boolean
   created_at: string
@@ -26,6 +27,7 @@ export type DebtInput = Pick<
   | 'next_due_date'
   | 'payment_day'
   | 'account_id'
+  | 'card_id'
   | 'color'
   | 'active'
 >

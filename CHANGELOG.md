@@ -2,6 +2,13 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.17.0 · 2026-12-22
+
+### Nuevo
+
+- Una deuda puede estar dentro de una tarjeta, como una compra a meses o un plan de pagos. Al pagarla, el dinero pasa de tu cuenta a la tarjeta y baja lo que debes en las dos, sin contarse como gasto nuevo.
+- Si pagaste toda la tarjeta de una vez, elige "Con toda la tarjeta" y solo avanza la deuda.
+
 ## 0.16.1 · 2026-12-22
 
 ### Corregido
