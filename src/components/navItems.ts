@@ -39,7 +39,7 @@ export const INSIGHT_ITEMS: NavItem[] = [
     icon: ChartNoAxesColumn,
     description: 'En qué se va tu dinero',
   },
-  { to: '/exportar', label: 'Exportar', icon: Download, description: 'PDF, Excel o CSV' },
+  { to: '/exportar', label: 'Exportar e importar', icon: Download, description: 'PDF, Excel o CSV' },
 ]
 
 export const ADJUST_ITEMS: NavItem[] = [
@@ -58,10 +58,11 @@ export const SIDEBAR_GROUPS: NavItem[][] = [
 const MORE: NavItem = { to: '/mas', label: 'Más', icon: Ellipsis }
 export const TAB_ITEMS: NavItem[] = [HOME, MOVEMENTS, ACCOUNTS, MORE]
 
-const MORE_PATHS = [...PLANNING_ITEMS, ...INSIGHT_ITEMS, ...ADJUST_ITEMS].map((item) => item.to)
+const MORE_PATHS = [...PLANNING_ITEMS, ...INSIGHT_ITEMS, ...ADJUST_ITEMS].map((item) => item.to).concat('/importar')
 
 export function isActive(pathname: string, to: string): boolean {
   if (to === '/') return pathname === '/'
+  if (to === '/exportar' && pathname === '/importar') return true
   if (to === '/mas' && MORE_PATHS.some((path) => pathname.startsWith(path))) return true
   return pathname.startsWith(to)
 }

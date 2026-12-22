@@ -73,3 +73,36 @@ export async function deleteMovement(id: string): Promise<void> {
   const { error } = await supabase.from('movements').delete().eq('id', id)
   if (error) throw error
 }
+
+const INSERT_SIZE = 500
+const DELETE_SIZE = 100 // los ids viajan en la dirección, que tiene un largo máximo
+
+export async function deleteMovements(ids: string[]): Promise<void> {
+  for (let from = 0; from < ids.length; from += DELETE_SIZE) {
+    const { error } = await supabase
+      .from('movements')
+      .delete()
+      .in('id', ids.slice(from, from + DELETE_SIZE))
+    if (error) throw error
+  }
+}
+
+// Guarda muchos movimientos y devuelve sus ids. Todo o nada: si un grupo falla,
+// quita los anteriores para no dejar la importación a medias.
+export async function createMovements(inputs: MovementInput[]): Promise<string[]> {
+  const ids: string[] = []
+  try {
+    for (let from = 0; from < inputs.length; from += INSERT_SIZE) {
+      const { data, error } = await supabase
+        .from('movements')
+        .insert(inputs.slice(from, from + INSERT_SIZE))
+        .select('id')
+      if (error) throw error
+      ids.push(...data.map((row) => row.id as string))
+    }
+  } catch (error) {
+    await deleteMovements(ids)
+    throw error
+  }
+  return ids
+}

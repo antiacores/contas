@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Download, FileChartColumn, FileSpreadsheet, FileText } from 'lucide-react'
+import { ChevronRight, Download, FileChartColumn, FileSpreadsheet, FileText, Upload } from 'lucide-react'
 import { Segmented } from '../../components/ui/fields'
-import { ListCard, Page, RowButton } from '../../components/ui/layout'
+import { ListCard, Page, RowButton, RowLink, Section } from '../../components/ui/layout'
 import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
 import { useToast } from '../../components/ui/toast'
 import { formatLongDate, today } from '../../lib/dates'
@@ -80,7 +80,7 @@ export function ExportPage() {
   }
 
   return (
-    <Page title="Exportar">
+    <Page title="Exportar e importar">
       <Segmented label="Qué exportar" value={range} options={RANGE_OPTIONS} onChange={setRange} />
       {range === 'periodo' && <PeriodSelector period={period} onChange={setPeriod} />}
 
@@ -117,6 +117,20 @@ export function ExportPage() {
           </div>
         </>
       )}
+
+      <Section title="Importar">
+        <ListCard>
+          <li>
+            <RowLink
+              to="/importar"
+              leading={<Upload size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />}
+              title="Desde un archivo CSV"
+              subtitle="De tu banco o de un respaldo de Contas"
+              value={<ChevronRight size={18} aria-hidden="true" className="text-muted" />}
+            />
+          </li>
+        </ListCard>
+      </Section>
     </Page>
   )
 }
