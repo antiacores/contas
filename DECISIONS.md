@@ -92,7 +92,7 @@
 
 - **Fecha:** 2026-12-21
 - **Decisión:** Antía pidió animaciones vistosas y el estilo Liquid Glass de Apple. Reemplaza la regla anterior de animaciones muy sutiles; la paleta cálida no cambia.
-- **Cómo:** todo es CSS, sin librería de animación. El desenfoque real va solo en lo que flota (menú, hojas y avisos); las tarjetas son translúcidas sin desenfoque y el fondo está quieto, para no gastar batería ni trabar el deslizamiento.
+- **Cómo:** todo es CSS, sin librería de animación. El desenfoque real va solo en lo que flota (menú y hojas); las tarjetas son translúcidas sin desenfoque y el fondo está quieto, para no gastar batería ni trabar el deslizamiento.
 - **Límite:** Safari no permite a una página doblar la imagen de atrás como el vidrio de iOS. Se imita con desenfoque, brillo en el filo y sombra.
 - **Cifras:** corren desde cero solo la primera vez; después, únicamente si el dinero cambió. Ver el patrimonio sigue tomando menos de un segundo.
 - **Alternativa descartada:** Motion (antes Framer Motion); pesa más de lo que aporta para estos efectos.

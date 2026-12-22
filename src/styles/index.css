@@ -137,8 +137,8 @@
 /* ---------------------------------------------------------------------------
    Vidrio (D-014).
 
-   El desenfoque real solo va en lo que flota sobre el contenido: menú, hojas y
-   avisos. Las tarjetas usan glass-card, que se ve igual sobre el fondo quieto y no
+   El desenfoque real solo va en lo que flota sobre el contenido: el menú y las
+   hojas. Las tarjetas usan glass-card, que se ve igual sobre el fondo quieto y no
    le cuesta nada al teléfono al deslizar.
 --------------------------------------------------------------------------- */
 @utility glass {
