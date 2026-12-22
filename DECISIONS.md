@@ -65,3 +65,11 @@
 - **Repetidos:** Es repetido lo que tiene la misma cuenta, fecha y monto que algo ya registrado, sin mirar la descripción: lo que una persona anota como "Café", el banco lo llama de otra forma. Se cuentan, así que dos cafés iguales el mismo día no se confunden si solo uno estaba registrado.
 - **Lo que no hace:** no crea cuentas ni categorías, para no llenar la app de nombres del banco. Pregunta a qué cuenta corresponde cada nombre y deja sin categoría lo que no reconoce.
 - **Alternativa descartada:** leer también Excel; obliga a otra librería y cualquier hoja se puede guardar como CSV.
+
+## D-011 · Los pagos se registran en una función de la base
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Pagar una suscripción o una deuda llama a `pay_subscription` o `pay_debt`, que cambian todas las tablas en una sola operación.
+- **Motivo:** La app hacía dos o tres cambios seguidos. Si la conexión fallaba en medio, quedaba el gasto sin avanzar la fecha, y al reintentar se cobraba dos veces.
+- **Pagos repetidos:** la app envía la fecha de pago que muestra; si en la base ya es otra, el pago se rechaza.
+- **Permisos:** las funciones corren con los permisos de quien las llama, no con los de administración.

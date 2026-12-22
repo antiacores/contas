@@ -2,6 +2,17 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.11.1 · 2026-12-21
+
+### Corregido
+
+- Los pagos de suscripciones y deudas se guardan completos o no se guardan: ya no pueden quedar a medias si falla la conexión.
+- Un mismo pago ya no se puede registrar dos veces desde dos dispositivos.
+
+### Interno
+
+- La estructura de la base de datos está en el repositorio, con pruebas automáticas de pagos y permisos.
+
 ## 0.11.0 · 2026-12-21
 
 ### Nuevo
