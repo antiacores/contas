@@ -52,16 +52,22 @@ export async function toggleDebtActive(debt: Debt): Promise<Debt> {
   return fetchWithBalance(debt.id)
 }
 
-// Registra el pago, crea el gasto, avanza la fecha un mes y, si ya no falta nada,
+// Registra el pago, crea el gasto (o el traspaso, si la deuda está en una tarjeta), avanza la fecha un mes y, si ya no falta nada,
 // marca la deuda como liquidada. Todo ocurre en una función de la base: se guarda
 // completo o no se guarda.
-export async function registerDebtPayment(debt: Debt, amount: number, date: string): Promise<void> {
+export async function registerDebtPayment(
+  debt: Debt,
+  amount: number,
+  date: string,
+  withMovement = true,
+): Promise<void> {
   const { error } = await supabase.rpc('pay_debt', {
     p_debt_id: debt.id,
     p_due_date: debt.next_due_date,
     p_next_date: monthsLater(debt.next_due_date, 1, debt.payment_day),
     p_amount: amount,
     p_date: date,
+    p_with_movement: withMovement,
   })
   if (error) throw error
 }

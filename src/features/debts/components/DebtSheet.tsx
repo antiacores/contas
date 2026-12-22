@@ -23,7 +23,16 @@ export function DebtSheet({ debt, accounts, onClose }: DebtSheetProps) {
   const [interest, setInterest] = useState(debt?.interest_rate ? String(debt.interest_rate) : '')
   const [nextDue, setNextDue] = useState(debt?.next_due_date ?? today())
   const [accountId, setAccountId] = useState(debt?.account_id ?? accounts[0]?.id ?? '')
+  const [cardId, setCardId] = useState(debt?.card_id ?? '')
   const [active, setActive] = useState(debt?.active ?? true)
+
+  const cards = accounts.filter((account) => account.type === 'credito')
+  const card = cards.find((account) => account.id === cardId)
+  // El pago pasa de una cuenta a la tarjeta, así que las dos deben usar la misma moneda.
+  const payers = card
+    ? accounts.filter((account) => account.type !== 'credito' && account.currency === card.currency)
+    : accounts
+  const payer = payers.find((account) => account.id === accountId) ?? payers[0]
 
   async function handleSubmit() {
     if (!name.trim()) throw new FormError('Escribe qué debes o a quién.')
@@ -33,6 +42,7 @@ export function DebtSheet({ debt, accounts, onClose }: DebtSheetProps) {
     if (!parsedMonthly) throw new FormError('Escribe cuánto pagas al mes.')
     const parsedInterest = interest.trim() === '' ? null : parseAmount(interest)
     if (interest.trim() !== '' && parsedInterest === null) throw new FormError('Revisa el interés.')
+    if (!payer) throw new FormError(`Primero crea una cuenta en ${card?.currency} de donde salga el pago.`)
     if (!nextDue) throw new FormError('Elige la fecha del próximo pago.')
 
     const input = {
@@ -42,7 +52,8 @@ export function DebtSheet({ debt, accounts, onClose }: DebtSheetProps) {
       interest_rate: parsedInterest || null,
       next_due_date: nextDue,
       payment_day: debt?.next_due_date === nextDue ? debt.payment_day : dayOfMonth(nextDue),
-      account_id: accountId,
+      account_id: payer.id,
+      card_id: card?.id ?? null,
       color: debt?.color ?? DEFAULT_COLOR,
       active,
     }
@@ -101,12 +112,31 @@ export function DebtSheet({ debt, accounts, onClose }: DebtSheetProps) {
         />
       </div>
       <DateField label="Próximo pago" value={nextDue} onChange={setNextDue} />
+      {cards.length > 0 && (
+        <SelectField
+          label="¿Está dentro de una tarjeta?"
+          hint={
+            card
+              ? 'Inclúyela también en lo que debes en la tarjeta. Al pagar, bajan las dos.'
+              : 'Por ejemplo, una compra a meses o un plan de pagos.'
+          }
+          value={cardId}
+          onChange={(event) => setCardId(event.target.value)}
+        >
+          <option value="">No</option>
+          {cards.map((account) => (
+            <option key={account.id} value={account.id}>
+              {account.name}
+            </option>
+          ))}
+        </SelectField>
+      )}
       <SelectField
         label="¿De qué cuenta pagas?"
-        value={accountId}
+        value={payer?.id ?? ''}
         onChange={(event) => setAccountId(event.target.value)}
       >
-        {accounts.map((account) => (
+        {payers.map((account) => (
           <option key={account.id} value={account.id}>
             {account.name}
           </option>

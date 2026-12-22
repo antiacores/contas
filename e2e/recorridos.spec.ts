@@ -243,6 +243,34 @@ test('pagar una deuda baja lo que falta y el saldo', async ({ page }) => {
   await expectBalance(page, 'Nómina', '$4,500.00')
 })
 
+test('una compra a meses dentro de una tarjeta baja lo que se debe en ella', async ({ page }) => {
+  await pesos()
+  await insert('accounts', { name: 'Tarjeta', type: 'credito', initial_balance: -3000 })
+  await signIn(page)
+  await page.goto('/deudas')
+  await page.getByRole('button', { name: 'Nueva deuda' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('¿Qué debes?').fill('Reloj')
+  await dialog.getByLabel('Total').fill('3000')
+  await dialog.getByLabel('Pago al mes').fill('1000')
+  await dialog.getByLabel('¿Está dentro de una tarjeta?').selectOption('Tarjeta')
+  await save(page, 'Crear deuda')
+  const pay = page.getByRole('button', { name: 'Registrar pago de Reloj' })
+  await pay.click()
+  await save(page, 'Registrar pago')
+  await expect(page.getByText('Faltan $2,000 de $3,000')).toBeVisible()
+
+  // Pagado junto con toda la tarjeta: baja la deuda sin mover las cuentas otra vez.
+  await expect(dialog).toHaveCount(0)
+  await pay.click()
+  await dialog.getByText('Con toda la tarjeta').click()
+  await save(page, 'Registrar pago')
+  await expect(page.getByText('Faltan $1,000 de $3,000')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$4,000.00')
+  await expectBalance(page, 'Tarjeta', '-$2,000.00')
+})
+
 test('apartar dinero en un ahorro lo descuenta de la cuenta', async ({ page }) => {
   await pesos()
   const goal = await insert('goals', { name: 'Viaje', target_amount: 2000 })

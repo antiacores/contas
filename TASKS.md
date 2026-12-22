@@ -17,6 +17,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Calendario de pagos y recordatorios (0.15.0)
 - [x] Los pagos de fin de mes conservan su día (0.15.1)
 - [x] Foto del comprobante en los movimientos (0.16.0)
+- [x] Compras a meses y planes de pago dentro de una tarjeta (0.17.0)
 
 ## Fase 10 · Versión 1.0
 
