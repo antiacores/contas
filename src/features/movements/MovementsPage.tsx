@@ -179,8 +179,8 @@ function FilterSelect({ label, value, onChange, options, placeholder }: FilterSe
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`min-h-10 w-full appearance-none truncate rounded-full border pr-9 pl-4 font-medium ${
-          value ? 'border-ink bg-surface text-ink' : 'border-line bg-surface text-soft'
+        className={`min-h-10 w-full appearance-none truncate glass-card rounded-full pr-9 pl-4 font-medium ${
+          value ? 'text-ink outline-1 outline-ink' : 'text-soft'
         }`}
       >
         <option value="">{placeholder}</option>

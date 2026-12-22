@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pencil, PiggyBank, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { CountUp } from '../../components/ui/CountUp'
 import { Button, IconButton } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { ConfirmSheet } from '../../components/ui/ConfirmSheet'
@@ -76,7 +77,7 @@ function GoalDetail({ goal }: { goal: Goal }) {
       <Card className="flex flex-col gap-4 p-5">
         <div>
           <p className="tabular text-4xl font-semibold tracking-tight">
-            {formatRounded(goal.current_amount, settings.currency)}
+            <CountUp id={`ahorro-${goal.id}`} value={goal.current_amount} currency={settings.currency} />
           </p>
           <p className="tabular mt-1 text-sm text-muted">
             de {formatRounded(goal.target_amount, settings.currency)}

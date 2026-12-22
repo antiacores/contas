@@ -23,7 +23,7 @@ Metas: registrar un gasto en menos de 5 segundos, encontrar un movimiento en men
 - **Dinero** solo con `src/lib/format.ts`. Para sumar cuentas, convertir antes con `useCurrencyRates`.
 - **Formularios** con `FormSheet` y los campos de `components/ui/fields.tsx`.
 - **Listas que pueden pasar de 1,000 filas** con `fetchAll`.
-- Iconos solo de Lucide. Animaciones muy cortas y que respeten "reducir movimiento".
+- Iconos solo de Lucide. Vidrio y animaciones con las clases de `src/styles/index.css` (D-014); toda animación va dentro de su bloque de "reducir movimiento".
 - Cada decisión técnica importante va en DECISIONS.md; al terminar, actualiza TASKS.md y CHANGELOG.md.
 
 ## Base de datos

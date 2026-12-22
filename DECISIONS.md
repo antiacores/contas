@@ -87,3 +87,12 @@
 - **Decisión:** Playwright recorre la app contra un Postgres con nuestras migraciones, abierto con PostgREST, que es lo que usa Supabase. Solo se simulan el inicio de sesión, el tipo de cambio y la fecha.
 - **Motivo:** Los errores más serios que ha tenido la app estaban entre ella y la base: la moneda que no se guardaba y el límite que se borraba. Con respuestas simuladas no se habrían visto.
 - **Alternativa descartada:** el Supabase local completo; levanta una docena de servicios y aquí hacen falta dos.
+
+## D-014 · Vidrio y animaciones hechos con CSS
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Antía pidió animaciones vistosas y el estilo Liquid Glass de Apple. Reemplaza la regla anterior de animaciones muy sutiles; la paleta cálida no cambia.
+- **Cómo:** todo es CSS, sin librería de animación. El desenfoque real va solo en lo que flota (menú, hojas y avisos); las tarjetas son translúcidas sin desenfoque y el fondo está quieto, para no gastar batería ni trabar el deslizamiento.
+- **Límite:** Safari no permite a una página doblar la imagen de atrás como el vidrio de iOS. Se imita con desenfoque, brillo en el filo y sombra.
+- **Cifras:** corren desde cero solo la primera vez; después, únicamente si el dinero cambió. Ver el patrimonio sigue tomando menos de un segundo.
+- **Alternativa descartada:** Motion (antes Framer Motion); pesa más de lo que aporta para estos efectos.

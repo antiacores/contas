@@ -32,8 +32,8 @@ export function MonthlyFlowChart({ data, currency }: MonthlyFlowChartProps) {
             className="group flex flex-1 flex-col gap-2 rounded-input px-1 pt-2 pb-1.5 transition-colors aria-pressed:bg-sunken"
           >
             <span className="flex w-full flex-1 items-end justify-center gap-0.5 border-b border-line">
-              <Bar className="bg-sand" ratio={item.income / max} />
-              <Bar className="bg-ink" ratio={item.expenses / max} />
+              <Bar className="bg-sand" ratio={item.income / max} delay={index * 45} />
+              <Bar className="bg-ink" ratio={item.expenses / max} delay={index * 45 + 60} />
             </span>
             <span className="w-full text-center text-[13px] text-muted group-aria-pressed:font-medium group-aria-pressed:text-ink">
               {item.label.slice(0, 3)}
@@ -45,11 +45,11 @@ export function MonthlyFlowChart({ data, currency }: MonthlyFlowChartProps) {
   )
 }
 
-function Bar({ ratio, className }: { ratio: number; className: string }) {
+function Bar({ ratio, delay, className }: { ratio: number; delay: number; className: string }) {
   return (
     <span
-      className={`w-full max-w-4 rounded-t-[4px] ${className}`}
-      style={{ height: `${ratio * 100}%`, minHeight: ratio > 0 ? 2 : 0 }}
+      className={`animate-grow-y w-full max-w-4 transition-[height] duration-500 rounded-t-[4px] ${className}`}
+      style={{ height: `${ratio * 100}%`, minHeight: ratio > 0 ? 2 : 0, animationDelay: `${delay}ms` }}
     />
   )
 }

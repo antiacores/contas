@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { HandCoins, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { CountUp } from '../../components/ui/CountUp'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Card, ListCard, Page, Progress, RowButton, Section } from '../../components/ui/layout'
@@ -63,7 +64,7 @@ export function DebtsPage() {
           <Card className="p-5">
             <p className="text-sm text-muted">Te falta pagar</p>
             <p className="tabular text-3xl font-semibold tracking-tight">
-              {rates.loading ? '…' : formatRounded(owed, settings.currency)}
+              {rates.loading ? '…' : <CountUp id="deudas" value={owed} currency={settings.currency} />}
             </p>
           </Card>
           <MissingRatesNote currencies={rates.missing} />

@@ -12,6 +12,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Esquema de la base en el repositorio y pagos en un solo paso (0.11.1)
 - [x] Traspasos entre cuentas de distinta moneda (0.12.0)
 - [x] Recorridos automáticos de los flujos principales en un navegador (0.12.1)
+- [x] Vidrio y animaciones (0.13.0)
 
 ## Fase 10 · Versión 1.0
 

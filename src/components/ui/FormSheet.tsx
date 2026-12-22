@@ -30,6 +30,7 @@ export function FormSheet({ title, submitLabel, success, onClose, onSubmit, remo
   const showToast = useToast()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false) // guardado: la hoja va de salida
   const [confirming, setConfirming] = useState(false)
 
   async function run(action: () => Promise<unknown>, message: string, fallback: string): Promise<boolean> {
@@ -45,7 +46,7 @@ export function FormSheet({ title, submitLabel, success, onClose, onSubmit, remo
       return false
     }
     void refreshAll()
-    onClose()
+    setDone(true)
     showToast(message)
     return true
   }
@@ -61,12 +62,12 @@ export function FormSheet({ title, submitLabel, success, onClose, onSubmit, remo
   }
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} closing={done}>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5 pt-1">
         {children}
 
         {/* Fijo abajo: con el teclado abierto, "Guardar" sigue a la vista. */}
-        <div className="sticky bottom-0 -mx-1 flex flex-col gap-3 bg-canvas px-1 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="sticky bottom-0 -mx-1 flex flex-col gap-3 rounded-t-card bg-canvas/75 px-1 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {error && (
             <p role="alert" className="text-sm text-error-ink">
               {error}
@@ -99,7 +100,7 @@ export function FormSheet({ title, submitLabel, success, onClose, onSubmit, remo
                 </Button>
               )}
               <Button type="submit" disabled={busy} className="flex-1">
-                {busy ? 'Guardando…' : submitLabel}
+                {done ? 'Listo' : busy ? 'Guardando…' : submitLabel}
               </Button>
             </div>
           )}
