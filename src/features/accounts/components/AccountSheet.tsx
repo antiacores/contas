@@ -39,7 +39,6 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
     if (isCredit && creditLimit.trim() !== '') {
       limit = parseAmount(creditLimit)
       if (!limit) throw new FormError('Revisa el límite de crédito.')
-      if (parsedBalance > limit) throw new FormError('Lo que debes no puede ser mayor al límite de crédito.')
     }
 
     const input = {
@@ -135,8 +134,14 @@ export function AccountSheet({ account, onClose }: { account: Account | null; on
       )}
 
       <AmountField
-        label={isCredit ? 'Lo que debías al empezar' : 'Saldo al empezar'}
-        hint={account ? 'Es el punto de partida, antes de tus movimientos.' : 'Lo que tienes hoy en esta cuenta.'}
+        label={isCredit ? (account ? 'Lo que debías al empezar' : 'Lo que debes hoy') : 'Saldo al empezar'}
+        hint={
+          account
+            ? 'Es el punto de partida, antes de tus movimientos.'
+            : isCredit
+              ? 'Con intereses y comisiones. Puede ser más que tu límite.'
+              : 'Lo que tienes hoy en esta cuenta.'
+        }
         value={balance}
         onChange={(event) => setBalance(event.target.value)}
       />

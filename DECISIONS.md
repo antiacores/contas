@@ -127,3 +127,9 @@
 - **Antes de subirla:** el teléfono la reduce a 1600 px y la convierte a JPEG. Pesa menos y pierde los datos de la cámara, como la ubicación.
 - **Límite:** si se borra una cuenta completa, las fotos de sus movimientos se quedan guardadas, sin nada que las muestre.
 - **Alternativa descartada:** guardar la foto dentro de la base; la haría crecer rápido y volvería lenta la lista de movimientos.
+
+## D-019 · El límite de crédito avisa, no bloquea
+
+- **Fecha:** 2026-12-22
+- **Decisión:** Una tarjeta puede deber más que su límite, al darla de alta y al registrar gastos. Contas muestra por cuánto se pasó.
+- **Motivo:** Antía tiene tarjetas así por los intereses. Contas anota lo que ya pasó en el banco; si no lo acepta, los saldos quedan mal.

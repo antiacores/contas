@@ -4,6 +4,7 @@ import { Banknote, CreditCard, GripVertical, PiggyBank, TrendingUp, Wallet, type
 import { BrandBadge } from '../../../components/BrandBadge'
 import { RowButton } from '../../../components/ui/layout'
 import { formatCurrency } from '../../../lib/format'
+import { creditStatus } from '../credit'
 import { getBankById } from '../banks'
 import { ACCOUNT_TYPE_LABELS, type Account, type AccountType } from '../types'
 
@@ -33,7 +34,7 @@ export function AccountRow({ account, onOpen }: { account: Account; onOpen: () =
 
   const available =
     account.type === 'credito' && account.credit_limit
-      ? `Disponible ${formatCurrency(Math.max(account.credit_limit + account.current_balance, 0), account.currency)}`
+      ? creditStatus(account.credit_limit + account.current_balance, account.currency)
       : null
 
   return (
@@ -46,7 +47,10 @@ export function AccountRow({ account, onOpen }: { account: Account; onOpen: () =
         onClick={onOpen}
         leading={<AccountBadge account={account} />}
         title={account.name}
-        subtitle={available ?? ACCOUNT_TYPE_LABELS[account.type]}
+        subtitle={
+          // En dos renglones si no cabe: aquí el monto importa más que la altura.
+          available ? <span className="block whitespace-normal">{available}</span> : ACCOUNT_TYPE_LABELS[account.type]
+        }
         value={formatCurrency(account.current_balance, account.currency)}
       />
       <button

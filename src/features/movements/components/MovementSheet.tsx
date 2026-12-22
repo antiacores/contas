@@ -8,9 +8,10 @@ import { Sheet } from '../../../components/ui/Sheet'
 import { Skeleton } from '../../../components/ui/states'
 import { today } from '../../../lib/dates'
 import { FormError } from '../../../lib/FormError'
-import { amountToInput, formatCurrency, parseAmount } from '../../../lib/format'
+import { amountToInput, parseAmount } from '../../../lib/format'
 import { useAuth } from '../../../lib/auth/useAuth'
 import { useCurrencyRates } from '../../../lib/useCurrencyRates'
+import { creditStatus } from '../../accounts/credit'
 import type { Account } from '../../accounts/types'
 import { useAccounts } from '../../accounts/useAccounts'
 import type { Category } from '../../categories/types'
@@ -127,6 +128,9 @@ function MovementForm({
   const suggestedTags = frequentTags(recent)
   const credit =
     account.type === 'credito' && account.credit_limit != null ? account.credit_limit + account.current_balance : null
+  // Al editar, lo que ya se había cargado a la tarjeta no cuenta dos veces.
+  const alreadyCharged = movement?.type === 'gasto' && movement.account_id === account.id ? movement.amount : 0
+  const afterCharge = credit === null ? null : credit + alreadyCharged - (parseAmount(amount) ?? 0)
 
   async function handleSubmit() {
     const parsed = parseAmount(amount)
@@ -137,14 +141,6 @@ function MovementForm({
       if (!target) throw new FormError('Elige a qué cuenta llega el dinero.')
       if (target.id === account.id) throw new FormError('Elige dos cuentas distintas.')
       if (isExchange && !parseAmount(receivedText)) throw new FormError(`Escribe cuánto llegó a ${target.name}.`)
-    }
-
-    // Al editar, lo que ya se había cargado a la tarjeta no cuenta dos veces.
-    const alreadyCharged = movement?.type === 'gasto' && movement.account_id === account.id ? movement.amount : 0
-    if (type === 'gasto' && credit !== null && parsed > credit + alreadyCharged) {
-      throw new FormError(
-        `Pasa de tu crédito disponible (${formatCurrency(Math.max(credit + alreadyCharged, 0), account.currency)}).`,
-      )
     }
 
     const input = {
@@ -215,7 +211,10 @@ function MovementForm({
         />
         <span className="text-[13px] text-muted">
           {account.currency}
-          {type === 'gasto' && credit !== null && ` · Disponible ${formatCurrency(credit, account.currency)}`}
+          {type === 'gasto' &&
+            credit !== null &&
+            afterCharge !== null &&
+            ` · ${creditStatus(afterCharge < 0 ? afterCharge : credit, account.currency)}`}
         </span>
       </label>
 
