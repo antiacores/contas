@@ -1,71 +1,62 @@
+import { MONTH_NAMES, toISODate } from '../../lib/dates'
 import type { Account } from '../accounts/types'
 import type { Movement } from '../movements/types'
 import type { GoalContribution } from '../goals/types'
 
-const MONTH_ABBR = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+type Convert = (amount: number, currency: string | null | undefined) => number
 
 export interface NetWorthPoint {
   label: string
   total: number
 }
 
-// Recalcula qué habría marcado accounts_with_balance en una fecha de corte pasada,
-// replicando su misma fórmula pero "congelada" en el tiempo. No se guarda en la
-// base de datos — se reconstruye en el cliente a partir del historial completo.
-function totalNetWorthAt(
+// Recalcula el patrimonio en una fecha pasada con la misma fórmula que la vista
+// accounts_with_balance. No se guarda en la base de datos: se reconstruye a
+// partir del historial. Las monedas se convierten al tipo de cambio de hoy.
+function netWorthAt(
   accounts: Account[],
   movements: Movement[],
   contributions: GoalContribution[],
-  cutoffDate: string,
+  convert: Convert,
+  cutoff: string,
 ): number {
-  return accounts.reduce((total, account) => {
-    let balance = account.initial_balance
+  const balances = new Map(accounts.map((account) => [account.id, account.initial_balance]))
+  const add = (accountId: string | null, amount: number) => {
+    if (accountId && balances.has(accountId)) balances.set(accountId, balances.get(accountId)! + amount)
+  }
 
-    for (const m of movements) {
-      if (m.date > cutoffDate) continue
-      if (m.type === 'ingreso' && m.account_id === account.id) balance += m.amount
-      else if (m.type === 'gasto' && m.account_id === account.id) balance -= m.amount
-      else if (m.type === 'transferencia' && m.account_id === account.id) balance -= m.amount
-      else if (m.type === 'transferencia' && m.transfer_account_id === account.id) balance += m.amount
-      else if (m.type === 'ajuste' && m.account_id === account.id) balance += m.amount
-    }
+  for (const movement of movements) {
+    if (movement.date > cutoff) continue
+    const isIncoming = movement.type === 'ingreso' || movement.type === 'ajuste'
+    add(movement.account_id, isIncoming ? movement.amount : -movement.amount)
+    if (movement.type === 'transferencia') add(movement.transfer_account_id, movement.amount)
+  }
 
-    for (const c of contributions) {
-      if (c.date > cutoffDate) continue
-      if (c.account_id === account.id) balance -= c.amount
-    }
+  let saved = 0
+  for (const contribution of contributions) {
+    if (contribution.date > cutoff) continue
+    add(contribution.account_id, -contribution.amount)
+    saved += contribution.amount
+  }
 
-    return total + balance
-  }, 0)
+  return accounts.reduce((total, account) => total + convert(balances.get(account.id) ?? 0, account.currency), saved)
 }
 
-// Últimos `months` cierres de mes (incluye el mes actual, cortado a hoy).
+// Últimos `months` cierres de mes. El mes actual se corta a hoy.
 export function buildNetWorthHistory(
   accounts: Account[],
   movements: Movement[],
   contributions: GoalContribution[],
+  convert: Convert,
   months = 6,
+  now = new Date(),
 ): NetWorthPoint[] {
-  const points: NetWorthPoint[] = []
-  const now = new Date()
-
-  for (let i = months - 1; i >= 0; i--) {
-    const year = now.getFullYear()
-    const month = now.getMonth() - i
-    const isCurrentMonth = i === 0
-
-    const cutoff = isCurrentMonth
-      ? now
-      : new Date(year, month + 1, 0) // último día de ese mes
-
-    const cutoffStr = cutoff.toISOString().slice(0, 10)
-    const label = MONTH_ABBR[cutoff.getMonth()]
-
-    points.push({
-      label,
-      total: totalNetWorthAt(accounts, movements, contributions, cutoffStr),
-    })
-  }
-
-  return points
+  return Array.from({ length: months }, (_, index) => {
+    const offset = index - (months - 1)
+    const cutoff = offset === 0 ? now : new Date(now.getFullYear(), now.getMonth() + offset + 1, 0)
+    return {
+      label: MONTH_NAMES[cutoff.getMonth()],
+      total: netWorthAt(accounts, movements, contributions, convert, toISODate(cutoff)),
+    }
+  })
 }

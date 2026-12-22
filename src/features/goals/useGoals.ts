@@ -1,28 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { errorMessage } from '../../lib/errors'
 import { listGoals } from './api/goals'
 import type { Goal } from './types'
 
+const EMPTY: Goal[] = []
+
 export function useGoals() {
-  const [goals, setGoals] = useState<Goal[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, isPending } = useQuery({ queryKey: ['goals'], queryFn: listGoals })
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await listGoals()
-      setGoals(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar las metas.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    refresh()
-  }, [refresh])
-
-  return { goals, loading, error, refresh }
+  return {
+    goals: data ?? EMPTY,
+    loading: isPending,
+    error: error && !data ? errorMessage(error, 'No se pudieron cargar los ahorros.') : null,
+  }
 }

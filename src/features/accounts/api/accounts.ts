@@ -16,20 +16,14 @@ export async function listAccounts(): Promise<Account[]> {
 }
 
 async function fetchWithBalance(id: string): Promise<Account> {
-  const { data, error } = await supabase
-    .from('accounts_with_balance')
-    .select('*')
-    .eq('id', id)
-    .single()
+  const { data, error } = await supabase.from('accounts_with_balance').select('*').eq('id', id).single()
 
   if (error) throw error
   return data as Account
 }
 
 export async function createAccount(input: AccountInput): Promise<Account> {
-  const { count } = await supabase
-    .from('accounts')
-    .select('*', { count: 'exact', head: true })
+  const { count } = await supabase.from('accounts').select('*', { count: 'exact', head: true })
 
   const { data, error } = await supabase
     .from('accounts')
@@ -53,9 +47,7 @@ export async function deleteAccount(id: string): Promise<void> {
 }
 
 export async function reorderAccounts(orderedIds: string[]): Promise<void> {
-  const updates = orderedIds.map((id, index) =>
-    supabase.from('accounts').update({ position: index }).eq('id', id),
-  )
+  const updates = orderedIds.map((id, index) => supabase.from('accounts').update({ position: index }).eq('id', id))
   const results = await Promise.all(updates)
   const failed = results.find((r) => r.error)
   if (failed?.error) throw failed.error

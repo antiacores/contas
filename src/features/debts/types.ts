@@ -13,6 +13,7 @@ export interface Debt {
   remaining_balance: number // calculado en la vista debts_with_balance
   // Enriquecido vía join, solo lectura:
   account_name?: string
+  account_currency?: string
 }
 
 export type DebtInput = Pick<

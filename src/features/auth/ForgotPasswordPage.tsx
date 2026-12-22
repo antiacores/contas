@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { Button } from '../../components/ui/Button'
+import { TextField } from '../../components/ui/fields'
+import { authErrorMessage } from '../../lib/errors'
 import { AuthLayout } from './AuthLayout'
-import { FormField } from './components/FormField'
-import { SubmitButton } from './components/SubmitButton'
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -23,7 +24,7 @@ export function ForgotPasswordPage() {
     setLoading(false)
 
     if (resetError) {
-      setError(resetError.message)
+      setError(authErrorMessage(resetError))
       return
     }
 
@@ -33,14 +34,11 @@ export function ForgotPasswordPage() {
   if (submitted) {
     return (
       <AuthLayout title="Revisa tu correo" subtitle="Te enviamos un enlace para recuperar tu contraseña.">
-        <p className="text-center text-sm text-taupe">
-          Si <span className="font-medium text-charcoal">{email}</span> tiene una cuenta, en unos
-          minutos recibirás un correo con instrucciones.
+        <p className="text-center text-sm text-muted">
+          Si <span className="font-medium text-ink">{email}</span> tiene una cuenta, en unos minutos recibirás un correo
+          con instrucciones.
         </p>
-        <Link
-          to="/login"
-          className="mt-6 block text-center text-sm font-medium text-charcoal underline"
-        >
+        <Link to="/login" className="mt-6 block text-center text-sm font-medium text-ink underline">
           Volver a iniciar sesión
         </Link>
       </AuthLayout>
@@ -52,14 +50,13 @@ export function ForgotPasswordPage() {
       title="Recuperar contraseña"
       subtitle="Te enviaremos un enlace a tu correo."
       footer={
-        <Link to="/login" className="font-medium text-charcoal underline">
+        <Link to="/login" className="font-medium text-ink underline">
           Volver a iniciar sesión
         </Link>
       }
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <FormField
-          id="email"
+        <TextField
           label="Correo"
           type="email"
           autoComplete="email"
@@ -69,12 +66,14 @@ export function ForgotPasswordPage() {
         />
 
         {error && (
-          <p role="alert" className="text-sm text-error">
+          <p role="alert" className="text-sm text-error-ink">
             {error}
           </p>
         )}
 
-        <SubmitButton loading={loading}>Enviar enlace</SubmitButton>
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Un momento…' : 'Enviar enlace'}
+        </Button>
       </form>
     </AuthLayout>
   )

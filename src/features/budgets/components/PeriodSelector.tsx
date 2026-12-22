@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { MONTH_NAMES, isCurrentOrFuture } from '../dateRange'
+import { IconButton } from '../../../components/ui/Button'
+import { formatPeriod, isCurrentOrFuture, shiftPeriod } from '../dateRange'
 import type { BudgetPeriod } from '../types'
 
 interface PeriodSelectorProps {
@@ -10,59 +11,36 @@ interface PeriodSelectorProps {
 export function PeriodSelector({ period, onChange }: PeriodSelectorProps) {
   const isAnnual = period.month === null
 
-  function goPrev() {
-    if (isAnnual) {
-      onChange({ year: period.year - 1, month: null })
-    } else if (period.month === 0) {
-      onChange({ year: period.year - 1, month: 11 })
-    } else {
-      onChange({ year: period.year, month: (period.month as number) - 1 })
-    }
-  }
-
-  function goNext() {
-    if (isAnnual) {
-      onChange({ year: period.year + 1, month: null })
-    } else if (period.month === 11) {
-      onChange({ year: period.year + 1, month: 0 })
-    } else {
-      onChange({ year: period.year, month: (period.month as number) + 1 })
-    }
-  }
-
   function toggleMode() {
-    onChange({ year: period.year, month: isAnnual ? new Date().getMonth() : null })
+    const now = new Date()
+    // Al volver de un año pasado se abre diciembre: su mes más reciente.
+    const month = period.year === now.getFullYear() ? now.getMonth() : 11
+    onChange({ year: period.year, month: isAnnual ? month : null })
   }
-
-  const label = isAnnual ? `${period.year}` : `${MONTH_NAMES[period.month as number]} ${period.year}`
-  const nextDisabled = isCurrentOrFuture(period)
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="flex items-center gap-1">
-        <button
-          onClick={goPrev}
-          aria-label="Periodo anterior"
-          className="rounded-button p-2 text-taupe hover:bg-bone focus:outline-none focus:ring-2 focus:ring-slate/40"
+    <div className="flex items-center justify-between gap-2">
+      <div className="-ml-3 flex items-center">
+        <IconButton label="Periodo anterior" onClick={() => onChange(shiftPeriod(period, -1))}>
+          <ChevronLeft size={20} />
+        </IconButton>
+        <span aria-live="polite" className="min-w-36 text-center text-[15px] font-semibold">
+          {formatPeriod(period)}
+        </span>
+        <IconButton
+          label="Periodo siguiente"
+          onClick={() => onChange(shiftPeriod(period, 1))}
+          disabled={isCurrentOrFuture(period)}
         >
-          <ChevronLeft size={18} />
-        </button>
-        <span className="min-w-[9rem] text-center font-medium text-charcoal">{label}</span>
-        <button
-          onClick={goNext}
-          disabled={nextDisabled}
-          aria-label="Periodo siguiente"
-          className="rounded-button p-2 text-taupe hover:bg-bone focus:outline-none focus:ring-2 focus:ring-slate/40 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <ChevronRight size={18} />
-        </button>
+          <ChevronRight size={20} />
+        </IconButton>
       </div>
-
       <button
+        type="button"
         onClick={toggleMode}
-        className="rounded-button border border-bone bg-ivory px-3 py-1.5 text-sm font-medium text-charcoal hover:bg-bone focus:outline-none focus:ring-2 focus:ring-slate/40"
+        className="min-h-10 rounded-button px-3 text-sm font-medium text-muted hover:bg-line/60 hover:text-ink"
       >
-        {isAnnual ? 'Ver por mes' : 'Ver por año'}
+        {isAnnual ? 'Ver por mes' : 'Ver el año'}
       </button>
     </div>
   )

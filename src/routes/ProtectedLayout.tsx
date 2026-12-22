@@ -1,28 +1,31 @@
-import { Navigate, Outlet } from 'react-router-dom'
-import { useAuth } from '../lib/auth/useAuth'
+import { Suspense, useEffect } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { AppLayout } from '../components/AppLayout'
+import { SplashScreen } from '../components/SplashScreen'
+import { MovementFormProvider } from '../features/movements/MovementFormProvider'
+import { useAuth } from '../lib/auth/useAuth'
 
-// Reemplaza al viejo ProtectedRoute: en vez de envolver cada <Route> a mano,
-// esto se usa UNA vez como ruta padre — todas las rutas hijas heredan
-// automáticamente el chequeo de sesión y el layout con menú.
+// Ruta padre de toda la app con sesión: revisa que haya sesión y pone el menú.
 export function ProtectedLayout() {
   const { session, loading } = useAuth()
+  const { pathname } = useLocation()
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-warm-white">
-        <p className="text-sm text-taupe">Cargando…</p>
-      </div>
-    )
-  }
+  // Cada pantalla empieza desde arriba, no donde se quedó la anterior.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
 
-  if (!session) {
-    return <Navigate to="/login" replace />
-  }
+  if (loading) return <SplashScreen />
+  if (!session) return <Navigate to="/login" replace />
 
   return (
-    <AppLayout>
-      <Outlet />
-    </AppLayout>
+    <MovementFormProvider>
+      <AppLayout>
+        {/* Suspense propio: al cambiar de pantalla, el menú no desaparece. */}
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
+      </AppLayout>
+    </MovementFormProvider>
   )
 }

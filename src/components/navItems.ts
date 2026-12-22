@@ -1,12 +1,15 @@
 import {
-  LayoutDashboard,
-  Wallet,
-  Tag,
   ArrowRightLeft,
+  ChartNoAxesColumn,
+  Ellipsis,
   Gauge,
+  HandCoins,
+  House,
   PiggyBank,
   Repeat,
-  HandCoins,
+  Settings,
+  Tag,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -14,28 +17,49 @@ export interface NavItem {
   to: string
   label: string
   icon: LucideIcon
-  // Para resaltar el item activo también en subrutas (ej. /ahorros/123 resalta "Ahorros").
-  matchPrefix?: boolean
+  description?: string // se muestra en la pantalla "Más"
 }
 
-export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/cuentas', label: 'Cuentas', icon: Wallet },
-  { to: '/categorias', label: 'Categorías', icon: Tag },
-  { to: '/movimientos', label: 'Movimientos', icon: ArrowRightLeft },
-  { to: '/presupuestos', label: 'Presupuestos', icon: Gauge },
-  { to: '/ahorros', label: 'Ahorros', icon: PiggyBank, matchPrefix: true },
-  { to: '/suscripciones', label: 'Suscripciones', icon: Repeat },
-  { to: '/deudas', label: 'Deudas', icon: HandCoins },
+const HOME: NavItem = { to: '/', label: 'Inicio', icon: House }
+const MOVEMENTS: NavItem = { to: '/movimientos', label: 'Movimientos', icon: ArrowRightLeft }
+const ACCOUNTS: NavItem = { to: '/cuentas', label: 'Cuentas', icon: Wallet }
+
+export const PLANNING_ITEMS: NavItem[] = [
+  { to: '/presupuestos', label: 'Presupuestos', icon: Gauge, description: 'Cuánto quieres gastar al mes' },
+  { to: '/ahorros', label: 'Ahorros', icon: PiggyBank, description: 'Dinero apartado para tus metas' },
+  { to: '/suscripciones', label: 'Suscripciones', icon: Repeat, description: 'Pagos que se repiten' },
+  { to: '/deudas', label: 'Deudas', icon: HandCoins, description: 'Lo que debes y cuánto falta' },
 ]
 
-// Barra de abajo en móvil: solo 4 destinos (más el botón "+" central, que no
-// es una ruta de navegación sino la acción de agregar movimiento). Categorías
-// se edita desde dentro de Presupuestos; Ahorros/Suscripciones/Deudas se
-// acceden como accesos rápidos desde el Dashboard.
-export const MOBILE_NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Inicio', icon: LayoutDashboard },
-  { to: '/movimientos', label: 'Movimientos', icon: ArrowRightLeft },
-  { to: '/presupuestos', label: 'Presupuestos', icon: Gauge },
-  { to: '/cuentas', label: 'Cuentas', icon: Wallet },
+export const INSIGHT_ITEMS: NavItem[] = [
+  {
+    to: '/estadisticas',
+    label: 'Estadísticas',
+    icon: ChartNoAxesColumn,
+    description: 'En qué se va tu dinero',
+  },
 ]
+
+export const ADJUST_ITEMS: NavItem[] = [
+  { to: '/categorias', label: 'Categorías', icon: Tag, description: 'Cómo clasificas tus movimientos' },
+  { to: '/configuracion', label: 'Configuración', icon: Settings, description: 'Perfil, moneda y tema' },
+]
+
+// Escritorio: todo a la vista, en grupos.
+export const SIDEBAR_GROUPS: NavItem[][] = [
+  [HOME, MOVEMENTS, ACCOUNTS],
+  PLANNING_ITEMS,
+  [...INSIGHT_ITEMS, ADJUST_ITEMS[0]],
+]
+
+// Celular: lo de diario en la barra; el resto, a un toque en "Más".
+const MORE: NavItem = { to: '/mas', label: 'Más', icon: Ellipsis }
+export const TAB_ITEMS: NavItem[] = [HOME, MOVEMENTS, ACCOUNTS, MORE]
+
+const MORE_PATHS = [...PLANNING_ITEMS, ...INSIGHT_ITEMS, ...ADJUST_ITEMS].map((item) => item.to)
+
+export function isActive(pathname: string, to: string): boolean {
+  if (to === '/') return pathname === '/'
+  if (to === '/mas' && MORE_PATHS.some((path) => pathname.startsWith(path))) return true
+  return pathname.startsWith(to)
+}

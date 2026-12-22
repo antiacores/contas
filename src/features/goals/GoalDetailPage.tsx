@@ -1,221 +1,149 @@
 import { useState } from 'react'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, PiggyBank, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useGoals } from './useGoals'
-import { useGoalContributions } from './useGoalContributions'
-import { useAccounts } from '../accounts/useAccounts'
+import { Button, IconButton } from '../../components/ui/Button'
+import { buttonClass } from '../../components/ui/buttonClass'
+import { ConfirmSheet } from '../../components/ui/ConfirmSheet'
+import { Card, ListCard, Page, Progress, RowContent, Section } from '../../components/ui/layout'
+import { EmptyState, ErrorNote, ListSkeleton } from '../../components/ui/states'
+import { daysUntil, formatLongDate, formatShortDate } from '../../lib/dates'
+import { formatCurrency, formatRounded } from '../../lib/format'
 import { useSettings } from '../../lib/settings/useSettings'
-import { formatCurrency } from '../../lib/format'
-import { updateGoal, deleteGoal } from './api/goals'
-import { createContribution, deleteContribution } from './api/contributions'
-import { GoalFormModal } from './components/GoalFormModal'
-import { ContributionFormModal } from './components/ContributionFormModal'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { PageHeader } from '../../components/PageHeader'
-import type { GoalContribution, GoalInput } from './types'
-
-const dateFormatter = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })
+import { useAccounts } from '../accounts/useAccounts'
+import { deleteContribution } from './api/contributions'
+import { ContributionSheet } from './components/ContributionSheet'
+import { GoalSheet } from './components/GoalSheet'
+import type { Goal, GoalContribution } from './types'
+import { useGoalContributions } from './useGoalContributions'
+import { useGoals } from './useGoals'
 
 export function GoalDetailPage() {
-  const { settings } = useSettings()
-  const { goalId } = useParams<{ goalId: string }>()
-  const navigate = useNavigate()
-  const { goals, refresh: refreshGoals } = useGoals()
-  const { accounts, refresh: refreshAccounts } = useAccounts()
-  const { contributions, loading, error, refresh: refreshContributions } = useGoalContributions(
-    goalId ?? '',
+  const { goalId = '' } = useParams<{ goalId: string }>()
+  const { goals, loading, error } = useGoals()
+  const goal = goals.find((item) => item.id === goalId)
+
+  if (goal) return <GoalDetail goal={goal} />
+  return (
+    <Page title="Ahorro" backTo="/ahorros">
+      {loading && <ListSkeleton />}
+      {error && <ErrorNote message={error} />}
+      {!loading && !error && (
+        <EmptyState
+          icon={PiggyBank}
+          message="Este ahorro ya no existe."
+          action={
+            <Link to="/ahorros" className={buttonClass('secondary', 'sm')}>
+              Ver mis ahorros
+            </Link>
+          }
+        />
+      )}
+    </Page>
   )
+}
 
-  const [showEditGoal, setShowEditGoal] = useState(false)
-  const [showAddContribution, setShowAddContribution] = useState(false)
-  const [deletingContribution, setDeletingContribution] = useState<GoalContribution | null>(null)
-  const [deletingGoal, setDeletingGoal] = useState(false)
+// Cuánto apartar al mes para llegar a tiempo. Es la pregunta que de verdad importa.
+function monthlyNeeded(goal: Goal): number | null {
+  if (!goal.target_date) return null
+  const days = daysUntil(goal.target_date)
+  const missing = goal.target_amount - goal.current_amount
+  if (days <= 0 || missing <= 0) return null
+  return missing / Math.max(days / 30.44, 1)
+}
 
-  const goal = goals.find((g) => g.id === goalId)
+function GoalDetail({ goal }: { goal: Goal }) {
+  const { settings } = useSettings()
+  const navigate = useNavigate()
+  const { accounts, loading: accountsLoading } = useAccounts()
+  const { contributions, loading, error } = useGoalContributions(goal.id)
+  const [editing, setEditing] = useState(false)
+  const [contributing, setContributing] = useState(false)
+  const [deleting, setDeleting] = useState<GoalContribution | null>(null)
 
-  if (!goal) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-warm-white">
-        <p className="text-sm text-stone">Cargando ahorro…</p>
-      </div>
-    )
-  }
-
-  const percent = Math.min((goal.current_amount / goal.target_amount) * 100, 100)
   const reached = goal.current_amount >= goal.target_amount
-
-  async function handleEditGoal(input: GoalInput) {
-    await updateGoal(goal!.id, input)
-    setShowEditGoal(false)
-    await refreshGoals()
-  }
-
-  async function handleAddContribution(input: Parameters<typeof createContribution>[0]) {
-    await createContribution(input)
-    setShowAddContribution(false)
-    await Promise.all([refreshContributions(), refreshGoals(), refreshAccounts()])
-  }
-
-  async function handleConfirmDeleteContribution() {
-    if (!deletingContribution) return
-    await deleteContribution(deletingContribution.id)
-    setDeletingContribution(null)
-    await Promise.all([refreshContributions(), refreshGoals(), refreshAccounts()])
-  }
-
-  async function handleConfirmDeleteGoal() {
-    await deleteGoal(goal!.id)
-    navigate('/ahorros', { replace: true })
-  }
+  const needed = monthlyNeeded(goal)
 
   return (
-    <div>
-      <PageHeader
-        title={goal.name}
-        backTo="/ahorros"
-        action={
-          <div className="flex gap-1">
-            <button
-              onClick={() => setShowEditGoal(true)}
-              aria-label="Editar ahorro"
-              className="rounded-button p-2 text-taupe hover:bg-bone focus:outline-none focus:ring-2 focus:ring-slate/40"
-            >
-              <Pencil size={18} />
-            </button>
-            <button
-              onClick={() => setDeletingGoal(true)}
-              aria-label="Eliminar ahorro"
-              className="rounded-button p-2 text-taupe hover:bg-bone hover:text-error focus:outline-none focus:ring-2 focus:ring-slate/40"
-            >
-              <Trash2 size={18} />
-            </button>
-          </div>
-        }
-      />
-
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pb-12 sm:px-6 lg:px-10">
-        <div className="flex flex-col gap-3 rounded-card border border-bone bg-ivory p-6">
-          {reached && <p className="text-sm font-medium text-success">¡Meta cumplida! 🎉</p>}
-          <div
-            role="progressbar"
-            aria-valuenow={Math.round(percent)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-3 w-full overflow-hidden rounded-full bg-bone"
-          >
-            <div
-              className={`h-full rounded-full transition-all ${reached ? 'bg-success' : 'bg-charcoal'}`}
-              style={{ width: `${percent}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-lg font-semibold text-charcoal">
-              {formatCurrency(goal.current_amount, settings.currency)}
-            </span>
-            <span className="text-sm text-stone">de {formatCurrency(goal.target_amount, settings.currency)}</span>
-          </div>
-          {goal.target_date && (
-            <p className="text-sm text-stone">
-              Fecha límite: {dateFormatter.format(new Date(`${goal.target_date}T00:00:00`))}
-            </p>
-          )}
+    <Page
+      title={goal.name}
+      backTo="/ahorros"
+      action={
+        <IconButton label="Editar ahorro" onClick={() => setEditing(true)}>
+          <Pencil size={18} />
+        </IconButton>
+      }
+    >
+      <Card className="flex flex-col gap-4 p-5">
+        <div>
+          <p className="tabular text-4xl font-semibold tracking-tight">
+            {formatRounded(goal.current_amount, settings.currency)}
+          </p>
+          <p className="tabular mt-1 text-sm text-muted">
+            de {formatRounded(goal.target_amount, settings.currency)}
+            {goal.target_date && ` · ${formatLongDate(goal.target_date)}`}
+          </p>
         </div>
-
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-medium text-taupe">Historial de aportaciones</h2>
-          <button
-            onClick={() => setShowAddContribution(true)}
-            disabled={accounts.length === 0}
-            className="flex items-center gap-2 rounded-button bg-charcoal px-3 py-1.5 text-sm font-medium text-warm-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-slate/40 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Plus size={14} />
-            Agregar
-          </button>
-        </div>
-
-        {accounts.length === 0 && (
-          <p className="rounded-card border border-bone bg-ivory p-4 text-center text-sm text-stone">
-            Necesitas al menos una cuenta para registrar aportaciones.{' '}
-            <Link to="/cuentas" className="font-medium text-charcoal underline">
-              Crear cuenta
-            </Link>
+        <Progress
+          label={`Avance de ${goal.name}`}
+          value={goal.current_amount / goal.target_amount}
+          tone={reached ? 'success' : 'neutral'}
+        />
+        {reached && <p className="text-sm text-success-ink">Buen trabajo. Llegaste a tu meta.</p>}
+        {needed && (
+          <p className="text-sm text-soft">
+            Aparta {formatRounded(needed, settings.currency)} al mes para llegar a tiempo.
           </p>
         )}
-
-        {loading && <p className="py-6 text-center text-sm text-stone">Cargando…</p>}
-
-        {error && (
-          <p role="alert" className="text-center text-sm text-error">
-            {error}
-          </p>
+        {accounts.length > 0 && <Button onClick={() => setContributing(true)}>Apartar o retirar</Button>}
+        {!accountsLoading && accounts.length === 0 && (
+          <Link to="/cuentas" className={buttonClass('secondary')}>
+            Crea una cuenta para empezar
+          </Link>
         )}
+      </Card>
 
+      <Section title="Historial">
+        {loading && <ListSkeleton rows={3} />}
+        {error && <ErrorNote message={error} />}
         {!loading && !error && contributions.length === 0 && (
-          <p className="py-10 text-center text-sm text-stone">Todavía no hay aportaciones.</p>
+          <p className="px-1 py-6 text-center text-sm text-muted">Aquí verás el dinero que vayas apartando.</p>
         )}
-
-        <div className="flex flex-col gap-2">
-          {contributions.map((contribution) => (
-            <div
-              key={contribution.id}
-              className="flex items-center justify-between rounded-card border border-bone bg-ivory p-4"
-            >
-              <div>
-                <p className="text-charcoal">{contribution.note || 'Aportación'}</p>
-                <p className="text-xs text-stone">
-                  {dateFormatter.format(new Date(`${contribution.date}T00:00:00`))}
-                  {contribution.account_name ? ` · ${contribution.account_name}` : ''}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`font-medium ${contribution.amount < 0 ? 'text-error' : 'text-success'}`}
-                >
-                  {formatCurrency(contribution.amount, settings.currency)}
-                </span>
-                <button
-                  onClick={() => setDeletingContribution(contribution)}
-                  aria-label="Eliminar aportación"
-                  className="rounded-button p-2 text-taupe hover:bg-bone hover:text-error focus:outline-none focus:ring-2 focus:ring-slate/40"
-                >
+        {contributions.length > 0 && (
+          <ListCard>
+            {contributions.map((contribution) => (
+              <li key={contribution.id} className="flex min-h-16 items-center gap-3 py-2 pr-1 pl-4">
+                <RowContent
+                  title={contribution.note || (contribution.amount < 0 ? 'Retiro' : 'Dinero apartado')}
+                  subtitle={[formatShortDate(contribution.date), contribution.account_name].filter(Boolean).join(' · ')}
+                  value={formatCurrency(contribution.amount, settings.currency)}
+                />
+                <IconButton label="Eliminar del historial" onClick={() => setDeleting(contribution)}>
                   <Trash2 size={16} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+                </IconButton>
+              </li>
+            ))}
+          </ListCard>
+        )}
+      </Section>
 
-      {showEditGoal && (
-        <GoalFormModal goal={goal} onClose={() => setShowEditGoal(false)} onSubmit={handleEditGoal} />
-      )}
-
-      {showAddContribution && (
-        <ContributionFormModal
-          goalId={goal.id}
-          accounts={accounts}
-          onClose={() => setShowAddContribution(false)}
-          onSubmit={handleAddContribution}
+      {editing && (
+        <GoalSheet
+          goal={goal}
+          onClose={() => setEditing(false)}
+          onDeleted={() => navigate('/ahorros', { replace: true })}
         />
       )}
-
-      {deletingContribution && (
-        <ConfirmDialog
-          title="Eliminar aportación"
-          message="¿Seguro que quieres eliminar esta aportación? Esto reducirá el saldo actual del ahorro."
-          onConfirm={handleConfirmDeleteContribution}
-          onCancel={() => setDeletingContribution(null)}
+      {contributing && <ContributionSheet goal={goal} accounts={accounts} onClose={() => setContributing(false)} />}
+      {deleting && (
+        <ConfirmSheet
+          title="Eliminar del historial"
+          message={`Se quitarán ${formatCurrency(Math.abs(deleting.amount), settings.currency)} de este ahorro y la cuenta se ajustará.`}
+          confirmLabel="Eliminar"
+          success="Eliminado"
+          onConfirm={() => deleteContribution(deleting.id)}
+          onClose={() => setDeleting(null)}
         />
       )}
-
-      {deletingGoal && (
-        <ConfirmDialog
-          title="Eliminar ahorro"
-          message={`¿Seguro que quieres eliminar "${goal.name}"? Se borrará también todo su historial de aportaciones.`}
-          onConfirm={handleConfirmDeleteGoal}
-          onCancel={() => setDeletingGoal(false)}
-        />
-      )}
-    </div>
+    </Page>
   )
 }

@@ -1,29 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { errorMessage } from '../../lib/errors'
 import { listMovements } from './api/movements'
-import { DEFAULT_FILTERS, type Movement, type MovementFilters } from './types'
+import type { Movement, MovementQuery } from './types'
 
-export function useMovements(initialFilters: MovementFilters = DEFAULT_FILTERS, limit?: number) {
-  const [movements, setMovements] = useState<Movement[]>([])
-  const [filters, setFilters] = useState<MovementFilters>(initialFilters)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+const EMPTY: Movement[] = []
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await listMovements(filters, limit)
-      setMovements(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar los movimientos.')
-    } finally {
-      setLoading(false)
-    }
-  }, [filters, limit])
+export function useMovements(query: MovementQuery = {}, enabled = true) {
+  const { data, error, isPending } = useQuery({
+    queryKey: ['movements', query],
+    queryFn: () => listMovements(query),
+    placeholderData: keepPreviousData, // al cambiar de mes no parpadea la pantalla
+    enabled,
+  })
 
-  useEffect(() => {
-    refresh()
-  }, [refresh])
-
-  return { movements, filters, setFilters, loading, error, refresh }
+  return {
+    movements: data ?? EMPTY,
+    loading: enabled && isPending,
+    error: error && !data ? errorMessage(error, 'No se pudieron cargar los movimientos.') : null,
+  }
 }

@@ -1,138 +1,200 @@
-import { useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useMovements } from './useMovements'
-import { createMovement, deleteMovement, updateMovement } from './api/movements'
+import { useDeferredValue, useState } from 'react'
+import { ArrowRightLeft, ChevronDown, Search, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Button, IconButton } from '../../components/ui/Button'
+import { ListCard, Page } from '../../components/ui/layout'
+import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
+import { formatDayHeading } from '../../lib/dates'
+import { formatRounded } from '../../lib/format'
+import { useSettings } from '../../lib/settings/useSettings'
+import { useCurrencyRates } from '../../lib/useCurrencyRates'
 import { useAccounts } from '../accounts/useAccounts'
-import { useCategories } from '../categories/useCategories'
+import { PeriodSelector } from '../budgets/components/PeriodSelector'
+import { getPeriodRange } from '../budgets/dateRange'
+import { currentPeriod, type BudgetPeriod } from '../budgets/types'
+import { cashFlow, groupByDay, searchMovements } from './amounts'
 import { MovementRow } from './components/MovementRow'
-import { MovementFormModal } from './components/MovementFormModal'
-import { MovementFiltersBar } from './components/MovementFiltersBar'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { PageHeader } from '../../components/PageHeader'
-import { DEFAULT_FILTERS, type Movement, type MovementInput } from './types'
+import { useMovementForm } from './movementForm'
+import { MOVEMENT_TYPE_LABELS, type MovementType } from './types'
+import { useMovements } from './useMovements'
 
-function startOfMonth(): string {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-}
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
-// Por default, del inicio del mes a hoy — así el filtro nunca se ve
-// "en blanco" y ya arranca mostrando lo más relevante (este mes).
-const INITIAL_FILTERS = { ...DEFAULT_FILTERS, dateFrom: startOfMonth(), dateTo: today() }
+const PAGE_SIZE = 100
 
 export function MovementsPage() {
-  const { movements, filters, setFilters, loading, error, refresh } = useMovements(INITIAL_FILTERS)
+  const { settings } = useSettings()
   const { accounts } = useAccounts()
-  const { categories } = useCategories()
-  const [editingMovement, setEditingMovement] = useState<Movement | null | undefined>(undefined)
-  const [deletingMovement, setDeletingMovement] = useState<Movement | null>(null)
-  const location = useLocation()
-  const navigate = useNavigate()
+  const openMovementForm = useMovementForm()
+  const [params, setParams] = useSearchParams()
+  const accountId = params.get('cuenta') ?? ''
+  const [type, setType] = useState<MovementType | ''>('')
+  const [period, setPeriod] = useState<BudgetPeriod>(currentPeriod)
+  const [search, setSearch] = useState('')
+  const [visible, setVisible] = useState(PAGE_SIZE)
 
-  // El botón "+" de la barra de abajo navega aquí con este estado para
-  // abrir el formulario de una — sin importar desde qué pantalla vinieras.
-  useEffect(() => {
-    if ((location.state as { openNew?: boolean } | null)?.openNew) {
-      setEditingMovement(null)
-      navigate(location.pathname, { replace: true, state: {} })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state])
+  const searchText = useDeferredValue(search.trim())
+  const isSearching = searchText !== ''
+  const { start, end } = getPeriodRange(period)
 
-  async function handleSubmit(input: MovementInput) {
-    if (editingMovement) {
-      await updateMovement(editingMovement.id, input)
-    } else {
-      await createMovement(input)
-    }
-    setEditingMovement(undefined)
-    await refresh()
+  // Al buscar se ignora el mes: casi siempre buscas algo que no recuerdas cuándo fue.
+  const { movements, loading, error } = useMovements({
+    type: type || undefined,
+    accountId: accountId || undefined,
+    dateFrom: isSearching ? undefined : start,
+    dateTo: isSearching ? undefined : end,
+  })
+  const rates = useCurrencyRates(
+    movements.map((movement) => movement.account_currency ?? settings.currency),
+    settings.currency,
+  )
+
+  const results = isSearching ? searchMovements(movements, searchText) : movements
+  const flow = cashFlow(results, rates.convert)
+  const hasFilters = Boolean(isSearching || type || accountId)
+
+  function setAccount(id: string) {
+    setParams(id ? { cuenta: id } : {}, { replace: true })
   }
-
-  async function handleConfirmDelete() {
-    if (!deletingMovement) return
-    await deleteMovement(deletingMovement.id)
-    setDeletingMovement(null)
-    await refresh()
-  }
-
-  const noAccounts = accounts.length === 0
 
   return (
-    <div>
-      <PageHeader
-        title="Movimientos"
-        action={
-          <button
-            onClick={() => setEditingMovement(null)}
-            disabled={noAccounts}
-            className="flex items-center gap-2 rounded-button bg-charcoal px-4 py-2 text-sm font-medium text-warm-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-slate/40 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Plus size={16} />
-            Nuevo movimiento
-          </button>
-        }
-      />
+    <Page title="Movimientos">
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search size={18} aria-hidden="true" className="absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
+          <input
+            type="search"
+            aria-label="Buscar en todos tus movimientos"
+            placeholder="Buscar en todos tus movimientos"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setVisible(PAGE_SIZE)
+            }}
+            className="min-h-12 w-full rounded-input bg-line/60 pr-12 pl-11 placeholder:text-muted"
+          />
+          {search && (
+            <IconButton label="Limpiar búsqueda" onClick={() => setSearch('')} className="absolute top-0.5 right-0.5">
+              <X size={18} />
+            </IconButton>
+          )}
+        </div>
 
-      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pb-12 sm:px-6 lg:px-10">
-        {noAccounts && !loading && (
-          <p className="rounded-card border border-bone bg-ivory p-4 text-center text-sm text-stone">
-            Necesitas al menos una cuenta antes de registrar movimientos.{' '}
-            <Link to="/cuentas" className="font-medium text-charcoal underline">
-              Crear cuenta
-            </Link>
-          </p>
-        )}
-
-        {!noAccounts && <MovementFiltersBar filters={filters} accounts={accounts} onChange={setFilters} />}
-
-        {loading && <p className="py-10 text-center text-sm text-stone">Cargando…</p>}
-
-        {error && (
-          <p role="alert" className="text-center text-sm text-error">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && movements.length === 0 && !noAccounts && (
-          <p className="py-16 text-center text-sm text-stone">No hay movimientos.</p>
-        )}
-
-        <div className="flex flex-col gap-2">
-          {movements.map((movement) => (
-            <MovementRow
-              key={movement.id}
-              movement={movement}
-              onEdit={() => setEditingMovement(movement)}
-              onDelete={() => setDeletingMovement(movement)}
-            />
-          ))}
+        <div className="flex gap-2">
+          <FilterSelect
+            label="Tipo"
+            value={type}
+            onChange={(value) => setType(value as MovementType | '')}
+            options={Object.entries(MOVEMENT_TYPE_LABELS)}
+            placeholder="Tipo"
+          />
+          <FilterSelect
+            label="Cuenta"
+            value={accountId}
+            onChange={setAccount}
+            options={accounts.map((account) => [account.id, account.name])}
+            placeholder="Cuenta"
+          />
+          {(type || accountId) && (
+            <button
+              type="button"
+              aria-label="Quitar filtros"
+              onClick={() => {
+                setType('')
+                setAccount('')
+              }}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-line/60"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
       </div>
 
-      {editingMovement !== undefined && (
-        <MovementFormModal
-          movement={editingMovement}
-          accounts={accounts}
-          categories={categories}
-          onClose={() => setEditingMovement(undefined)}
-          onSubmit={handleSubmit}
+      {!isSearching && <PeriodSelector period={period} onChange={setPeriod} />}
+
+      {loading && <ListSkeleton rows={6} />}
+      {error && <ErrorNote message={error} />}
+      <MissingRatesNote currencies={rates.missing} />
+
+      {!loading && !error && results.length === 0 && (
+        <EmptyState
+          icon={ArrowRightLeft}
+          message={hasFilters ? 'No encontramos movimientos.' : 'No hay movimientos en este periodo.'}
+          action={!hasFilters && <Button onClick={() => openMovementForm()}>Nuevo movimiento</Button>}
         />
       )}
 
-      {deletingMovement && (
-        <ConfirmDialog
-          title="Eliminar movimiento"
-          message="¿Seguro que quieres eliminar este movimiento? Esta acción no se puede deshacer."
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeletingMovement(null)}
-        />
+      {results.length > 0 && (
+        <>
+          <dl className="grid grid-cols-3 gap-2 px-1">
+            <Total label="Ingresos" value={formatRounded(flow.income, settings.currency)} />
+            <Total label="Gastos" value={formatRounded(flow.expenses, settings.currency)} />
+            <Total label="Diferencia" value={formatRounded(flow.net, settings.currency)} />
+          </dl>
+
+          {groupByDay(results.slice(0, visible)).map((day) => (
+            <section key={day.date} className="flex flex-col gap-2">
+              <h2 className="px-1 text-[13px] font-medium text-muted">{formatDayHeading(day.date)}</h2>
+              <ListCard>
+                {day.movements.map((movement) => (
+                  <li key={movement.id}>
+                    <MovementRow movement={movement} accountId={accountId || undefined} />
+                  </li>
+                ))}
+              </ListCard>
+            </section>
+          ))}
+
+          {results.length > visible && (
+            <Button variant="secondary" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
+              Mostrar más
+            </Button>
+          )}
+        </>
       )}
+    </Page>
+  )
+}
+
+function Total({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="tabular truncate font-medium">{value}</dd>
     </div>
+  )
+}
+
+interface FilterSelectProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  options: [string, string][]
+  placeholder: string
+}
+
+function FilterSelect({ label, value, onChange, options, placeholder }: FilterSelectProps) {
+  return (
+    <span className="relative min-w-0">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={`min-h-10 w-full appearance-none truncate rounded-full border pr-9 pl-4 font-medium ${
+          value ? 'border-ink bg-surface text-ink' : 'border-line bg-surface text-soft'
+        }`}
+      >
+        <option value="">{placeholder}</option>
+        {options.map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={16}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
+      />
+    </span>
   )
 }

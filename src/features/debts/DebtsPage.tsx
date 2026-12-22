@@ -1,160 +1,130 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { HandCoins, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useDebts } from './useDebts'
-import { createDebt, deleteDebt, registerDebtPayment, toggleDebtActive, updateDebt } from './api/debts'
+import { Button } from '../../components/ui/Button'
+import { buttonClass } from '../../components/ui/buttonClass'
+import { Card, ListCard, Page, Progress, RowButton, Section } from '../../components/ui/layout'
+import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
+import { daysUntil, formatDueDate } from '../../lib/dates'
+import { formatCurrency, formatRounded } from '../../lib/format'
+import { useSettings } from '../../lib/settings/useSettings'
+import { useCurrencyRates } from '../../lib/useCurrencyRates'
 import { useAccounts } from '../accounts/useAccounts'
-import { DebtCard } from './components/DebtCard'
-import { DebtFormModal } from './components/DebtFormModal'
-import { PaymentFormModal } from './components/PaymentFormModal'
-import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { PageHeader } from '../../components/PageHeader'
-import type { Debt, DebtInput } from './types'
+import { DebtSheet } from './components/DebtSheet'
+import { PaymentSheet } from './components/PaymentSheet'
+import type { Debt } from './types'
+import { useDebts } from './useDebts'
 
 export function DebtsPage() {
-  const { debts, loading, error, refresh } = useDebts()
-  const { accounts } = useAccounts()
-  const [editingDebt, setEditingDebt] = useState<Debt | null | undefined>(undefined)
-  const [payingDebt, setPayingDebt] = useState<Debt | null>(null)
-  const [deletingDebt, setDeletingDebt] = useState<Debt | null>(null)
+  const { settings } = useSettings()
+  const { debts, loading, error } = useDebts()
+  const { accounts, loading: accountsLoading } = useAccounts()
+  const [sheet, setSheet] = useState<{ debt: Debt | null } | null>(null)
+  const [paying, setPaying] = useState<Debt | null>(null)
 
-  const noAccounts = accounts.length === 0
-  const active = debts.filter((d) => d.active && d.remaining_balance > 0)
-  const finished = debts.filter((d) => !d.active || d.remaining_balance <= 0)
+  const active = debts.filter((debt) => debt.active && debt.remaining_balance > 0)
+  const finished = debts.filter((debt) => !debt.active || debt.remaining_balance <= 0)
+  const rates = useCurrencyRates(
+    active.map((debt) => debt.account_currency ?? settings.currency),
+    settings.currency,
+  )
+  const owed = active.reduce((sum, debt) => sum + rates.convert(debt.remaining_balance, debt.account_currency), 0)
 
-  async function handleSubmit(input: DebtInput) {
-    if (editingDebt) {
-      await updateDebt(editingDebt.id, input)
-    } else {
-      await createDebt(input)
-    }
-    setEditingDebt(undefined)
-    await refresh()
-  }
-
-  async function handleRegisterPayment(amount: number, date: string) {
-    if (!payingDebt) return
-    await registerDebtPayment(payingDebt, amount, date)
-    setPayingDebt(null)
-    await refresh()
-  }
-
-  async function handleToggleActive(debt: Debt) {
-    await toggleDebtActive(debt)
-    await refresh()
-  }
-
-  async function handleConfirmDelete() {
-    if (!deletingDebt) return
-    await deleteDebt(deletingDebt.id)
-    setDeletingDebt(null)
-    await refresh()
-  }
+  const newButton = (
+    <Button size="sm" onClick={() => setSheet({ debt: null })}>
+      <Plus size={18} aria-hidden="true" />
+      Nueva deuda
+    </Button>
+  )
 
   return (
-    <div>
-      <PageHeader
-        title="Deudas"
-        action={
-          <button
-            onClick={() => setEditingDebt(null)}
-            disabled={noAccounts}
-            className="flex items-center gap-2 rounded-button bg-charcoal px-4 py-2 text-sm font-medium text-warm-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-slate/40 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Plus size={16} />
-            Nueva deuda
-          </button>
-        }
-      />
+    <Page title="Deudas" action={debts.length > 0 && accounts.length > 0 && newButton}>
+      {(loading || accountsLoading) && <ListSkeleton />}
+      {error && <ErrorNote message={error} />}
 
-      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-12 sm:px-6 lg:px-10">
-        {noAccounts && !loading && (
-          <p className="rounded-card border border-bone bg-ivory p-4 text-center text-sm text-stone">
-            Necesitas al menos una cuenta antes de registrar deudas.{' '}
-            <Link to="/cuentas" className="font-medium text-charcoal underline">
-              Crear cuenta
-            </Link>
-          </p>
-        )}
+      {!loading && !accountsLoading && !error && debts.length === 0 && (
+        <EmptyState
+          icon={HandCoins}
+          message="No tienes deudas registradas. Anota aquí un préstamo o una compra a meses para ver cuánto te falta."
+          action={
+            accounts.length > 0 ? (
+              newButton
+            ) : (
+              <Link to="/cuentas" className={buttonClass('primary', 'sm')}>
+                Primero crea una cuenta
+              </Link>
+            )
+          }
+        />
+      )}
 
-        {loading && <p className="py-10 text-center text-sm text-stone">Cargando…</p>}
-
-        {error && (
-          <p role="alert" className="text-center text-sm text-error">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && debts.length === 0 && !noAccounts && (
-          <div className="flex flex-col items-center gap-4 rounded-card border border-bone bg-ivory py-16">
-            <p className="text-stone">No tienes deudas registradas.</p>
-            <button
-              onClick={() => setEditingDebt(null)}
-              className="rounded-button bg-charcoal px-4 py-2 text-sm font-medium text-warm-white hover:opacity-90"
-            >
-              Crear tu primera deuda
-            </button>
-          </div>
-        )}
-
-        {active.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium text-taupe">Activas</h2>
+      {active.length > 0 && (
+        <>
+          <Card className="p-5">
+            <p className="text-sm text-muted">Te falta pagar</p>
+            <p className="tabular text-3xl font-semibold tracking-tight">
+              {rates.loading ? '…' : formatRounded(owed, settings.currency)}
+            </p>
+          </Card>
+          <MissingRatesNote currencies={rates.missing} />
+          <ListCard>
             {active.map((debt) => (
-              <DebtCard
-                key={debt.id}
-                debt={debt}
-                onRegisterPayment={() => setPayingDebt(debt)}
-                onToggleActive={() => handleToggleActive(debt)}
-                onEdit={() => setEditingDebt(debt)}
-                onDelete={() => setDeletingDebt(debt)}
-              />
+              <DebtRow key={debt.id} debt={debt} onOpen={() => setSheet({ debt })} onPay={() => setPaying(debt)} />
             ))}
-          </section>
-        )}
+          </ListCard>
+        </>
+      )}
 
-        {finished.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium text-taupe">Liquidadas / archivadas</h2>
+      {finished.length > 0 && (
+        <Section title="Terminadas y archivadas">
+          <ListCard>
             {finished.map((debt) => (
-              <DebtCard
-                key={debt.id}
-                debt={debt}
-                onRegisterPayment={() => setPayingDebt(debt)}
-                onToggleActive={() => handleToggleActive(debt)}
-                onEdit={() => setEditingDebt(debt)}
-                onDelete={() => setDeletingDebt(debt)}
-              />
+              <li key={debt.id}>
+                <RowButton
+                  onClick={() => setSheet({ debt })}
+                  title={debt.name}
+                  subtitle={debt.remaining_balance <= 0 ? 'Pagada' : 'Archivada'}
+                  value={formatCurrency(debt.total_amount, debt.account_currency ?? settings.currency)}
+                />
+              </li>
             ))}
-          </section>
-        )}
+          </ListCard>
+        </Section>
+      )}
+
+      {sheet && <DebtSheet debt={sheet.debt} accounts={accounts} onClose={() => setSheet(null)} />}
+      {paying && <PaymentSheet debt={paying} onClose={() => setPaying(null)} />}
+    </Page>
+  )
+}
+
+function DebtRow({ debt, onOpen, onPay }: { debt: Debt; onOpen: () => void; onPay: () => void }) {
+  const { settings } = useSettings()
+  const currency = debt.account_currency ?? settings.currency
+  const isLate = daysUntil(debt.next_due_date) < 0
+  const paid = debt.total_amount - debt.remaining_balance
+
+  return (
+    <li className="flex flex-col gap-3 px-4 py-4">
+      <div className="flex items-start justify-between gap-3">
+        <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+          <span className="block truncate text-[15px] font-medium">{debt.name}</span>
+          <span className="text-[13px] text-muted">
+            {formatCurrency(debt.monthly_payment, currency)} al mes
+            {debt.interest_rate ? ` · ${debt.interest_rate}% anual` : ' · sin intereses'}
+          </span>
+        </button>
+        <Button variant="secondary" size="sm" aria-label={`Registrar pago de ${debt.name}`} onClick={onPay}>
+          Pagar
+        </Button>
       </div>
-
-      {editingDebt !== undefined && (
-        <DebtFormModal
-          debt={editingDebt}
-          accounts={accounts}
-          onClose={() => setEditingDebt(undefined)}
-          onSubmit={handleSubmit}
-        />
-      )}
-
-      {payingDebt && (
-        <PaymentFormModal
-          debt={payingDebt}
-          onClose={() => setPayingDebt(null)}
-          onSubmit={handleRegisterPayment}
-        />
-      )}
-
-      {deletingDebt && (
-        <ConfirmDialog
-          title="Eliminar deuda"
-          message={`¿Seguro que quieres eliminar "${deletingDebt.name}"? Los movimientos ya registrados no se borran.`}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeletingDebt(null)}
-        />
-      )}
-    </div>
+      <Progress label={`Pagado de ${debt.name}`} value={paid / debt.total_amount} />
+      <div className="flex justify-between gap-3 text-[13px] text-muted">
+        <span className="tabular">
+          Faltan {formatRounded(debt.remaining_balance, currency)} de {formatRounded(debt.total_amount, currency)}
+        </span>
+        <span className={isLate ? 'text-error-ink' : ''}>{formatDueDate(debt.next_due_date)}</span>
+      </div>
+    </li>
   )
 }

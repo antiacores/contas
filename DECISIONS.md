@@ -1,0 +1,51 @@
+# DECISIONS: registro de decisiones
+
+## D-001 · Seguir con Vite en lugar de Next.js
+
+- **Fecha:** 2026-12-21
+- **Decisión:** La app se queda en React + Vite, aunque el documento maestro menciona Next.js.
+- **Motivo:** Contas vive detrás de un inicio de sesión y habla directo con Supabase, así que no aprovecha lo principal de Next.js (páginas generadas en el servidor). Migrar costaría rehacer rutas, sesión y PWA sin que se note al usarla.
+- **Cuándo revisarla:** si hace falta código de servidor propio (avisos push, tareas programadas) que no convenga poner en Supabase.
+
+## D-002 · Escala de espacios original de Tailwind
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Se quitaron los valores propios de `--spacing-1` a `--spacing-8`.
+- **Motivo:** En Tailwind 4 esos valores también controlan anchos y altos. Al cambiar solo algunos, `p-4` medía 32 px y `p-10` 40 px; de ahí las tarjetas apretadas y los montos cortados en el celular. La escala original ya sigue el sistema de 8 puntos.
+
+## D-003 · Fechas en la hora local
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Las fechas se calculan con `src/lib/dates.ts`, en la hora del dispositivo.
+- **Motivo:** `toISOString()` usa UTC: en México, un gasto registrado después de las 6 de la tarde quedaba con fecha de mañana.
+
+## D-004 · Los ahorros cuentan en el patrimonio
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Patrimonio = cuentas − lo que se debe en tarjetas + dinero apartado en ahorros. La pantalla de Deudas **no** se resta.
+- **Motivo:** Apartar dinero lo descuenta de la cuenta, pero sigue siendo de la persona. Las deudas no se restan porque una compra a meses suele estar ya en el saldo de la tarjeta y se contaría dos veces.
+
+## D-005 · Si falta el tipo de cambio, se avisa
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Se usa el último tipo de cambio guardado; si no hay ninguno, esa moneda no se suma y la pantalla lo dice.
+- **Motivo:** Antes, 100 dólares se sumaban como 100 pesos sin avisar.
+
+## D-006 · Caché con TanStack Query
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Las consultas pasan por TanStack Query y, después de guardar, se refresca todo lo que está en pantalla.
+- **Motivo:** Volver a una pantalla ya no muestra "Cargando…", y registrar un gasto actualiza saldos, presupuestos y totales a la vez. La caché se borra al cerrar sesión.
+- **Alternativa descartada:** una caché propia; es fácil equivocarse y habría que mantenerla.
+
+## D-007 · Gráficas propias, sin Recharts
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Las tres gráficas son HTML y SVG propios. El pastel de categorías pasó a barras ordenadas.
+- **Motivo:** Recharts pesaba más que el resto de Inicio junto. Las barras se comparan mejor que un pastel y no necesitan un color por categoría (el sistema de diseño pide máximo cuatro).
+
+## D-008 · Tema guardado en el dispositivo
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Claro, oscuro o automático se guarda en el dispositivo; claro es el inicial.
+- **Motivo:** Se aplica antes de pintar la pantalla, sin destellos, y permite usar oscuro en el celular y claro en la computadora.

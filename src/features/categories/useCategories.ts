@@ -1,28 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { errorMessage } from '../../lib/errors'
 import { listCategories } from './api/categories'
 import type { Category } from './types'
 
+const EMPTY: Category[] = []
+
 export function useCategories() {
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const { data, error, isPending } = useQuery({ queryKey: ['categories'], queryFn: listCategories })
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await listCategories()
-      setCategories(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudieron cargar las categorías.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    refresh()
-  }, [refresh])
-
-  return { categories, loading, error, refresh }
+  return {
+    categories: data ?? EMPTY,
+    loading: isPending,
+    error: error && !data ? errorMessage(error, 'No se pudieron cargar las categorías.') : null,
+  }
 }

@@ -1,30 +1,30 @@
+import { addDays, addMonths } from '../../lib/dates'
 import type { SubscriptionFrequency } from './types'
 
 // Calcula la siguiente fecha de pago al marcar una suscripción como pagada.
 // Siempre avanza desde la fecha que tenía programada, sin importar si la
 // marcaste antes o después de esa fecha — mantiene el ciclo predecible.
-export function advanceDate(dateStr: string, frequency: SubscriptionFrequency): string {
-  const d = new Date(`${dateStr}T00:00:00`)
+export function advanceDate(isoDate: string, frequency: SubscriptionFrequency): string {
   switch (frequency) {
     case 'semanal':
-      d.setDate(d.getDate() + 7)
-      break
+      return addDays(isoDate, 7)
     case 'quincenal':
-      d.setDate(d.getDate() + 14)
-      break
+      return addDays(isoDate, 14)
     case 'mensual':
-      d.setMonth(d.getMonth() + 1)
-      break
+      return addMonths(isoDate, 1)
     case 'anual':
-      d.setFullYear(d.getFullYear() + 1)
-      break
+      return addMonths(isoDate, 12)
   }
-  return d.toISOString().slice(0, 10)
 }
 
-export function daysUntil(dateStr: string): number {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const target = new Date(`${dateStr}T00:00:00`)
-  return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+const PAYMENTS_PER_MONTH: Record<SubscriptionFrequency, number> = {
+  semanal: 52 / 12,
+  quincenal: 26 / 12,
+  mensual: 1,
+  anual: 1 / 12,
+}
+
+// Cuánto cuesta al mes, para poder sumar suscripciones de distinta frecuencia.
+export function monthlyCost(amount: number, frequency: SubscriptionFrequency): number {
+  return amount * PAYMENTS_PER_MONTH[frequency]
 }

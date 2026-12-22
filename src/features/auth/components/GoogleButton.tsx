@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../../../lib/supabase'
+import { Button } from '../../../components/ui/Button'
+import { authErrorMessage } from '../../../lib/errors'
 import { GoogleIcon } from './GoogleIcon'
 
 export function GoogleButton() {
@@ -18,7 +20,7 @@ export function GoogleButton() {
     })
 
     if (oauthError) {
-      setError(oauthError.message)
+      setError(authErrorMessage(oauthError))
       setLoading(false)
     }
     // No hace falta setLoading(false) en el caso exitoso: la página
@@ -27,21 +29,12 @@ export function GoogleButton() {
 
   return (
     <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={handleClick}
-        disabled={loading}
-        className="flex items-center justify-center gap-2 rounded-button border border-bone bg-warm-white px-4 py-3
-                   font-medium text-charcoal
-                   hover:bg-bone
-                   focus:outline-none focus:ring-2 focus:ring-slate/40
-                   disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Button variant="secondary" onClick={handleClick} disabled={loading}>
         <GoogleIcon />
-        {loading ? 'Redirigiendo…' : 'Continuar con Google'}
-      </button>
+        {loading ? 'Un momento…' : 'Continuar con Google'}
+      </Button>
       {error && (
-        <p role="alert" className="text-center text-sm text-error">
+        <p role="alert" className="text-center text-sm text-error-ink">
           {error}
         </p>
       )}

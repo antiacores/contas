@@ -15,11 +15,7 @@ export async function listGoals(): Promise<Goal[]> {
 }
 
 async function fetchWithProgress(id: string): Promise<Goal> {
-  const { data, error } = await supabase
-    .from('goals_with_progress')
-    .select('*')
-    .eq('id', id)
-    .single()
+  const { data, error } = await supabase.from('goals_with_progress').select('*').eq('id', id).single()
 
   if (error) throw error
   return data as Goal

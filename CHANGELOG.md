@@ -1,0 +1,33 @@
+# Changelog
+
+Sigue [Semantic Versioning](https://semver.org/lang/es/).
+
+## 0.9.0 · 2026-12-21
+
+### Nuevo
+
+- El botón + registra un movimiento encima de cualquier pantalla: monto primero, categorías más usadas a un toque y tu última cuenta ya elegida.
+- Inicio muestra patrimonio, el mes, próximos pagos, presupuestos más apretados y ahorros.
+- Buscador en todo el historial, por descripción, categoría, cuenta o monto.
+- Pantalla de Estadísticas y pantalla "Más" en el celular.
+- Modo oscuro: claro, oscuro o automático.
+- Primeros pasos para una cuenta nueva.
+- Los ahorros con fecha dicen cuánto apartar al mes; las suscripciones, cuánto suman al mes.
+
+### Cambiado
+
+- Rediseño de todas las pantallas: listas agrupadas, textos más sencillos y mejor contraste.
+- Tocar un elemento lo abre para editarlo o eliminarlo.
+- El patrimonio ahora incluye lo apartado en ahorros.
+- Pagar una suscripción pide confirmación.
+
+### Corregido
+
+- Montos cortados y tarjetas apretadas en el celular.
+- Lo registrado después de las 6 p. m. (hora de México) quedaba con fecha de mañana.
+- Presupuestos y estadísticas sumaban dólares o euros como si fueran pesos.
+- Pagar una suscripción en otra moneda usaba la moneda principal en vez de la de la cuenta.
+- Los pagos del día 31 se saltaban los meses cortos.
+- Editar un ajuste negativo lo volvía positivo.
+- Filtrar por cuenta no mostraba los traspasos recibidos.
+- El patrimonio histórico habría salido mal al pasar de 1,000 movimientos.

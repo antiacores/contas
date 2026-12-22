@@ -1,91 +1,146 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
+/* ---------------------------------------------------------------------------
+   Tokens de diseño (DESIGN_SYSTEM).
+
+   Los colores se nombran por su PAPEL (fondo, tarjeta, texto…), no por su tono.
+   Así el modo oscuro solo cambia estos valores y ninguna pantalla se toca.
+
+   Ojo: no redefinir --spacing-1, --spacing-2, etc. En Tailwind 4 esas variables
+   también controlan p-*, gap-*, h-* y w-*; cambiarlas solo para algunos números
+   deja una escala desordenada (h-6 más grande que h-10). La escala original
+   ya es de 4/8 puntos: 2 = 8px, 4 = 16px, 6 = 24px, 8 = 32px, 10 = 40px.
+--------------------------------------------------------------------------- */
 @theme {
-  /* Paleta principal — neutros cálidos */
-  --color-warm-white: #FAF8F4;
-  --color-ivory: #F5F1EA;
-  --color-bone: #ECE6DB;
-  --color-beige: #DDD3C4;
-  --color-sand: #CBBBA5;
-  --color-stone: #A89D8D;
-  --color-taupe: #817768;
-  --color-slate: #5F5851;
-  --color-charcoal: #2F2B28;
+  --color-canvas: #faf8f4; /* Warm White: fondo de la app */
+  --color-surface: #ffffff; /* tarjetas y hojas */
+  --color-sunken: #f5f1ea; /* Ivory: campos y zonas hundidas */
+  --color-line: #ece6db; /* Bone: divisiones */
+  --color-line-strong: #ddd3c4; /* Beige */
+  --color-sand: #cbbba5;
+  --color-ink: #2f2b28; /* Charcoal: texto principal */
+  --color-soft: #5f5851; /* Slate: texto secundario */
+  --color-muted: #746b5e; /* Taupe oscurecido para cumplir contraste AA */
+  --color-accent: #2f2b28; /* botón primario */
+  --color-on-accent: #faf8f4;
 
-  /* Colores funcionales */
-  --color-success: #6F8E72;
-  --color-warning: #C69B5B;
-  --color-error: #A7645C;
-  --color-info: #8A9AA5;
+  /* Estados: el tono suave es para rellenos, *-ink para texto (contraste AA). */
+  --color-success: #6f8e72;
+  --color-success-ink: #4c6a50;
+  --color-warning: #c69b5b;
+  --color-warning-ink: #85612a;
+  --color-error: #a7645c;
+  --color-error-ink: #934f47;
 
-  /* Tipografía */
-  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  /* Bordes */
   --radius-input: 12px;
   --radius-button: 14px;
   --radius-card: 18px;
   --radius-modal: 24px;
-
-  /* Espaciado — sistema de 8 puntos */
-  --spacing-1: 8px;
-  --spacing-2: 16px;
-  --spacing-3: 24px;
-  --spacing-4: 32px;
-  --spacing-5: 40px;
-  --spacing-6: 48px;
-  --spacing-8: 64px;
 }
 
-body {
-  @apply bg-warm-white text-charcoal font-sans antialiased;
+:root {
+  color-scheme: light;
 }
 
-/* Oculta la barra de scroll visualmente sin quitar la función de desplazarse.
-   Se usa en los modales, donde el scroll es necesario pero la barra
-   distrae del diseño minimalista. */
-.scrollbar-hide {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE y Edge viejo */
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none; /* Chrome, Safari, Edge nuevo */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-canvas: #1b1917;
+  --color-surface: #252220;
+  --color-sunken: #2f2b28;
+  --color-line: #37322e;
+  --color-line-strong: #4a443e;
+  --color-sand: #8f826f;
+  --color-ink: #f5f1ea;
+  --color-soft: #cfc6b9;
+  --color-muted: #a89d8d;
+  --color-accent: #ece6db;
+  --color-on-accent: #2f2b28;
+  --color-success-ink: #9dbba0;
+  --color-warning-ink: #dbb67d;
+  --color-error-ink: #d99a92;
 }
 
-/* Animaciones — muy rápidas y discretas, como pide el DESIGN_SYSTEM.
-   Se disparan solas al montar el elemento (no necesitan JS ni una
-   librería de animación aparte). */
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Un solo estilo de foco para teclado en toda la app. */
+  :focus-visible {
+    outline: 2px solid var(--color-muted);
+    outline-offset: 2px;
+  }
+
+  /* La app pone su propia "x" para limpiar la búsqueda. */
+  input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  /* 16px mínimo: por debajo, iOS hace zoom solo al enfocar un campo. */
+  input,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Las cifras ocupan todas el mismo ancho: las columnas de dinero se alinean. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Hoja (Sheet): sube desde abajo en el celular, aparece al centro en escritorio. */
+dialog.sheet::backdrop {
+  background: rgb(27 25 23 / 0.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] {
+    animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  dialog.sheet[open]::backdrop {
+    animation: fade-in 0.18s ease-out;
+  }
+  .animate-fade-in {
+    animation: fade-in 0.18s ease-out;
+  }
+}
+
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] {
+    animation: scale-in 0.16s ease-out;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
 }
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    transform: scale(0.98);
+    opacity: 0;
+  }
 }
-@keyframes slide-in-left {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.15s ease-out;
-}
-.animate-scale-in {
-  animation: scale-in 0.15s ease-out;
-}
-.animate-slide-in-left {
-  animation: slide-in-left 0.2s ease-out;
-}
-
-/* Rebote sutil: se usa en el ícono de la barra de abajo justo cuando se
-   vuelve el activo — se dispara solo, cada vez que React le agrega esta
-   clase al pasar de inactivo a activo. */
-@keyframes tab-bounce {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.2); }
-  100% { transform: scale(1); }
-}
-.animate-tab-bounce {
-  animation: tab-bounce 0.3s ease-out;
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }

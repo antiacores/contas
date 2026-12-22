@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { Button } from '../../components/ui/Button'
+import { TextField } from '../../components/ui/fields'
+import { authErrorMessage } from '../../lib/errors'
 import { AuthLayout } from './AuthLayout'
-import { FormField } from './components/FormField'
-import { SubmitButton } from './components/SubmitButton'
 
 // El usuario llega aquí desde el enlace del correo de recuperación.
 // Supabase, al abrir ese enlace, ya deja una sesión temporal activa
@@ -34,7 +35,7 @@ export function UpdatePasswordPage() {
     setLoading(false)
 
     if (updateError) {
-      setError(updateError.message)
+      setError(authErrorMessage(updateError))
       return
     }
 
@@ -44,8 +45,7 @@ export function UpdatePasswordPage() {
   return (
     <AuthLayout title="Nueva contraseña" subtitle="Elige una contraseña nueva para tu cuenta.">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <FormField
-          id="password"
+        <TextField
           label="Nueva contraseña"
           type="password"
           autoComplete="new-password"
@@ -54,8 +54,7 @@ export function UpdatePasswordPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <FormField
-          id="confirm-password"
+        <TextField
           label="Confirmar contraseña"
           type="password"
           autoComplete="new-password"
@@ -65,12 +64,14 @@ export function UpdatePasswordPage() {
         />
 
         {error && (
-          <p role="alert" className="text-sm text-error">
+          <p role="alert" className="text-sm text-error-ink">
             {error}
           </p>
         )}
 
-        <SubmitButton loading={loading}>Guardar contraseña</SubmitButton>
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Un momento…' : 'Guardar contraseña'}
+        </Button>
       </form>
     </AuthLayout>
   )

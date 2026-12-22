@@ -1,42 +1,32 @@
-import { createContext, useCallback, useEffect, useState, type ReactNode } from 'react'
-import { fetchOrCreateSettings, updateSettings as updateSettingsApi } from './api'
-import { DEFAULT_SETTINGS, type UserSettings, type UserSettingsInput } from './types'
+import { useCallback, type ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/useAuth'
+import { fetchOrCreateSettings, updateSettings as saveSettings } from './api'
+import { SettingsContext } from './context'
+import { DEFAULT_SETTINGS, type UserSettings, type UserSettingsInput } from './types'
 
-interface SettingsContextValue {
-  settings: UserSettings
-  loading: boolean
-  updateSettings: (input: Partial<UserSettingsInput>) => Promise<void>
-}
-
-export const SettingsContext = createContext<SettingsContextValue | undefined>(undefined)
+const FALLBACK: UserSettings = { ...DEFAULT_SETTINGS, user_id: '', updated_at: '' }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const { session } = useAuth()
-  const [settings, setSettings] = useState<UserSettings | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const userId = user?.id
+  const { data, isLoading } = useQuery({
+    queryKey: ['settings', userId],
+    queryFn: fetchOrCreateSettings,
+    enabled: Boolean(userId),
+  })
 
-  useEffect(() => {
-    if (!session) {
-      setSettings(null)
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    fetchOrCreateSettings()
-      .then(setSettings)
-      .finally(() => setLoading(false))
-  }, [session])
-
-  const updateSettings = useCallback(async (input: Partial<UserSettingsInput>) => {
-    const updated = await updateSettingsApi(input)
-    setSettings(updated)
-  }, [])
+  const updateSettings = useCallback(
+    async (input: Partial<UserSettingsInput>) => {
+      const updated = await saveSettings(input)
+      queryClient.setQueryData(['settings', userId], updated)
+    },
+    [queryClient, userId],
+  )
 
   return (
-    <SettingsContext.Provider
-      value={{ settings: settings ?? { ...DEFAULT_SETTINGS, user_id: '', updated_at: '' }, loading, updateSettings }}
-    >
+    <SettingsContext.Provider value={{ settings: data ?? FALLBACK, loading: isLoading, updateSettings }}>
       {children}
     </SettingsContext.Provider>
   )
