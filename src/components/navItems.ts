@@ -1,6 +1,7 @@
 import {
   ArrowRightLeft,
   ChartNoAxesColumn,
+  Download,
   Ellipsis,
   Gauge,
   HandCoins,
@@ -38,6 +39,7 @@ export const INSIGHT_ITEMS: NavItem[] = [
     icon: ChartNoAxesColumn,
     description: 'En qué se va tu dinero',
   },
+  { to: '/exportar', label: 'Exportar', icon: Download, description: 'PDF, Excel o CSV' },
 ]
 
 export const ADJUST_ITEMS: NavItem[] = [
