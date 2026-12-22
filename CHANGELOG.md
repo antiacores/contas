@@ -2,6 +2,12 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.16.1 · 2026-12-22
+
+### Corregido
+
+- Ya se puede registrar una tarjeta que debe más que su límite, por ejemplo por intereses, y agregarle más cargos. En vez de impedirlo, Contas dice por cuánto pasas tu límite.
+
 ## 0.16.0 · 2026-12-21
 
 ### Nuevo

@@ -48,6 +48,28 @@ test('editar una tarjeta conserva su límite', async ({ page }) => {
   await expectBalance(page, 'Tarjeta', 'Disponible $9,000.00')
 })
 
+test('una tarjeta puede deber más que su límite y seguir recibiendo cargos', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/cuentas')
+  await page.getByRole('button', { name: 'Nueva cuenta' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Nombre').fill('Tarjeta')
+  await dialog.getByLabel('Tipo').selectOption('credito')
+  await dialog.getByLabel('Límite de crédito').fill('10000')
+  await dialog.getByLabel('Lo que debes hoy').fill('11500')
+  await save(page, 'Crear cuenta')
+  await expect(page.getByText('Cuenta creada')).toBeVisible()
+  await expectBalance(page, 'Tarjeta', 'Pasas tu límite por $1,500.00')
+
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click()
+  await dialog.locator('input[inputmode=decimal]').fill('300')
+  await expect(dialog.getByText('Pasas tu límite por $1,800.00')).toBeVisible()
+  await dialog.getByLabel('Descripción').fill('Intereses')
+  await save(page, 'Guardar')
+  await expect(page.getByText('Gasto guardado')).toBeVisible()
+  await expectBalance(page, 'Tarjeta', '-$11,800.00')
+})
+
 test('registrar un gasto baja el saldo y cuenta en su presupuesto', async ({ page }) => {
   await pesos()
   const food = await insert('categories', { name: 'Supermercado', type: 'gasto', color: '#A7645C' })
