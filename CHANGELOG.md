@@ -2,6 +2,17 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.10.0 · 2026-12-21
+
+### Nuevo
+
+- Pantalla Exportar: tus movimientos de un mes, un año o todo el historial, en PDF, Excel o CSV.
+- En el celular se abre el menú para compartir o guardar el archivo; en computadora se descarga.
+
+### Seguridad
+
+- Se actualizaron Vite, React Router y otros paquetes con avisos conocidos.
+
 ## 0.9.0 · 2026-12-21
 
 ### Nuevo

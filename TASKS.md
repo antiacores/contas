@@ -7,11 +7,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Fases 1 a 8: infraestructura, sesión, inicio, cuentas, movimientos, presupuestos, ahorros y estadísticas
 - [x] Suscripciones y deudas (adelantadas de la versión 1.1)
 - [x] Rediseño completo, registro rápido, modo oscuro, pruebas y CI (0.9.0)
-
-## Fase 9 · Exportaciones
-
-- [ ] Exportar movimientos a CSV y Excel
-- [ ] Reporte del mes en PDF
+- [x] Fase 9: exportar a CSV, Excel y PDF (0.10.0)
 
 ## Fase 10 · Versión 1.0
 
