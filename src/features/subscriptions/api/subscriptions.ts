@@ -66,9 +66,8 @@ export async function toggleSubscriptionActive(subscription: Subscription): Prom
 // Marca la suscripción como pagada: si su moneda es distinta a la de la cuenta
 // con la que se paga, convierte al tipo de cambio del día antes de crear
 // el movimiento — así el saldo de la cuenta nunca queda mal calculado.
-// Crea el movimiento de gasto vinculado (subscription_id) y avanza
-// next_payment_date según la frecuencia.
-export async function markSubscriptionAsPaid(subscription: Subscription): Promise<Subscription> {
+// El gasto y la siguiente fecha se guardan juntos en una función de la base.
+export async function markSubscriptionAsPaid(subscription: Subscription): Promise<void> {
   const accountCurrency = subscription.account_currency ?? subscription.currency
   let amountToCharge = subscription.amount
   let description = subscription.name
@@ -79,26 +78,13 @@ export async function markSubscriptionAsPaid(subscription: Subscription): Promis
     description = `${subscription.name} (convertido de ${formatCurrency(subscription.amount, subscription.currency)})`
   }
 
-  const { error: movementError } = await supabase.from('movements').insert({
-    account_id: subscription.account_id,
-    transfer_account_id: null,
-    category_id: subscription.category_id,
-    type: 'gasto',
-    description,
-    amount: amountToCharge,
-    date: today(),
-    subscription_id: subscription.id,
+  const { error } = await supabase.rpc('pay_subscription', {
+    p_subscription_id: subscription.id,
+    p_due_date: subscription.next_payment_date,
+    p_next_date: advanceDate(subscription.next_payment_date, subscription.frequency),
+    p_amount: amountToCharge,
+    p_description: description,
+    p_date: today(),
   })
-  if (movementError) throw movementError
-
-  const nextDate = advanceDate(subscription.next_payment_date, subscription.frequency)
-  const { data, error } = await supabase
-    .from('subscriptions')
-    .update({ next_payment_date: nextDate })
-    .eq('id', subscription.id)
-    .select(SELECT_WITH_JOINS)
-    .single()
-
   if (error) throw error
-  return mapRow(data)
 }

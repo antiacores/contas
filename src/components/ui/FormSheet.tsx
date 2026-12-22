@@ -41,6 +41,7 @@ export function FormSheet({ title, submitLabel, success, onClose, onSubmit, remo
     } catch (err) {
       setError(err instanceof FormError ? err.message : errorMessage(err, fallback))
       setBusy(false)
+      void refreshAll() // si el error fue por datos viejos en pantalla, se actualizan
       return false
     }
     void refreshAll()

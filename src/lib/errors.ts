@@ -6,6 +6,8 @@ export function errorMessage(error: unknown, fallback: string): string {
   if (!navigator.onLine || /failed to fetch|load failed|networkerror/i.test(message)) {
     return 'No hay conexión. Revisa tu internet e intenta de nuevo.'
   }
+  // Rechazos escritos por nuestras funciones de la base: ya vienen en palabras sencillas.
+  if (code === 'PT409') return `${message}.`
   if (code === '23503') return 'No se puede eliminar porque hay información que depende de esto.'
   if (code === '23505') return 'Ya existe uno igual.'
   if (code === 'PGRST301' || /jwt/i.test(message)) return 'Tu sesión terminó. Vuelve a iniciar sesión.'

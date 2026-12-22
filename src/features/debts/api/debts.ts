@@ -52,37 +52,16 @@ export async function toggleDebtActive(debt: Debt): Promise<Debt> {
   return fetchWithBalance(debt.id)
 }
 
-// Registra un pago: crea el movimiento de gasto vinculado (debt_id), el
-// registro de pago (para el historial y el cálculo de saldo restante), avanza
-// next_due_date un mes, y si el saldo llega a $0, marca la deuda como liquidada.
-export async function registerDebtPayment(debt: Debt, amount: number, date: string): Promise<Debt> {
-  const { error: paymentError } = await supabase.from('debt_payments').insert({
-    debt_id: debt.id,
-    amount,
-    date,
+// Registra el pago, crea el gasto, avanza la fecha un mes y, si ya no falta nada,
+// marca la deuda como liquidada. Todo ocurre en una función de la base: se guarda
+// completo o no se guarda.
+export async function registerDebtPayment(debt: Debt, amount: number, date: string): Promise<void> {
+  const { error } = await supabase.rpc('pay_debt', {
+    p_debt_id: debt.id,
+    p_due_date: debt.next_due_date,
+    p_next_date: addMonths(debt.next_due_date, 1),
+    p_amount: amount,
+    p_date: date,
   })
-  if (paymentError) throw paymentError
-
-  const { error: movementError } = await supabase.from('movements').insert({
-    account_id: debt.account_id,
-    transfer_account_id: null,
-    category_id: null,
-    type: 'gasto',
-    description: debt.name,
-    amount,
-    date,
-    debt_id: debt.id,
-  })
-  if (movementError) throw movementError
-
-  const newRemaining = debt.remaining_balance - amount
-  const updates: Partial<DebtInput> = { next_due_date: addMonths(debt.next_due_date, 1) }
-  if (newRemaining <= 0) {
-    updates.active = false
-  }
-
-  const { error } = await supabase.from('debts').update(updates).eq('id', debt.id)
   if (error) throw error
-
-  return fetchWithBalance(debt.id)
 }

@@ -28,7 +28,12 @@ Metas: registrar un gasto en menos de 5 segundos, encontrar un movimiento en men
 
 ## Base de datos
 
-El esquema vive en Supabase y **todavía no está en el repositorio** (ver TASKS.md). No supongas columnas: revisa `types.ts` y `api/` de cada tema. Un cambio de esquema necesita una migración SQL en el PR y avisar a Antía que la corra antes de unirlo.
+La estructura está en `supabase/migrations/`, en orden. Un cambio siempre es una migración nueva; nunca se edita una que ya se corrió ni se cambia algo a mano en Supabase.
+
+- Se corre en Supabase con el visto bueno de Antía y **antes** de unir el PR que la necesita. Debe funcionar también con la versión anterior de la app.
+- Lo que toca varias tablas a la vez va en una función de la base (D-011).
+- Tablas nuevas: RLS activo, permisos para `authenticated` y `user_id default auth.uid()`.
+- La CI corre las migraciones en una base vacía y las pruebas de `supabase/tests/`.
 
 ## Git
 

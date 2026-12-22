@@ -39,6 +39,9 @@ src/
   lib/             fechas, dinero, errores, caché, tema, sesión
   routes/          acceso con sesión
   styles/          colores y tipografía
+supabase/
+  migrations/      estructura de la base de datos, en orden
+  tests/           pruebas de pagos y permisos
 ```
 
 Las decisiones están en [DECISIONS.md](DECISIONS.md), lo pendiente en [TASKS.md](TASKS.md) y los cambios por versión en [CHANGELOG.md](CHANGELOG.md).
