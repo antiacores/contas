@@ -137,11 +137,20 @@ describe('importar', () => {
         transfer_account_name: 'Nu',
       },
       { ...base, type: 'ingreso', amount: 7, description: 'Y' },
+      {
+        ...base,
+        type: 'transferencia',
+        amount: 1820,
+        transfer_amount: 100,
+        description: 'Z',
+        transfer_account_id: 'usd',
+        transfer_account_name: 'Dólares',
+      },
     ] as Movement[]
     const csv = buildCsv(buildExportRows(movements, 'MXN'))
 
     expect(plan(csv).ready.toReversed()).toEqual(
-      movements.map(({ type, amount, description, date, category_id, transfer_account_id }) => ({
+      movements.map(({ type, amount, transfer_amount, description, date, category_id, transfer_account_id }) => ({
         type,
         amount,
         description,
@@ -149,9 +158,10 @@ describe('importar', () => {
         account_id: 'bbva',
         category_id: category_id ?? null,
         transfer_account_id: transfer_account_id ?? null,
+        transfer_amount: transfer_amount ?? null,
       })),
     )
-    expect(plan(csv, movements).repeated).toHaveLength(4)
+    expect(plan(csv, movements).repeated).toHaveLength(5)
   })
 
   it('anticipa el saldo de cada cuenta', () => {

@@ -26,6 +26,8 @@ export function MovementRow({ movement, accountId, showDate = false }: MovementR
   const Icon = ICONS[movement.type]
   const isTransfer = movement.type === 'transferencia'
   const amount = isTransfer && !accountId ? movement.amount : signedAmount(movement, accountId)
+  const isReceiving = isTransfer && accountId !== undefined && movement.transfer_account_id === accountId
+  const currency = (isReceiving ? movement.transfer_account_currency : movement.account_currency) ?? settings.currency
   const title = movementTitle(movement)
 
   const details = [
@@ -50,7 +52,7 @@ export function MovementRow({ movement, accountId, showDate = false }: MovementR
       value={
         <span className={isIncome ? 'text-success-ink' : ''}>
           {isIncome && '+'}
-          {formatCurrency(amount, movement.account_currency ?? settings.currency)}
+          {formatCurrency(amount, currency)}
         </span>
       }
     />

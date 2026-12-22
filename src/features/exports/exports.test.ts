@@ -15,14 +15,16 @@ const lines = (list: Movement[]) => buildCsv(buildExportRows(list, 'MXN')).split
 
 describe('CSV', () => {
   it('empieza con la marca UTF-8 y los encabezados', () => {
-    expect(lines([])[0]).toBe('\uFEFFFecha,Tipo,Descripción,Categoría,Cuenta,Cuenta destino,Monto,Moneda')
+    expect(lines([])[0]).toBe(
+      '\uFEFFFecha,Tipo,Descripción,Categoría,Cuenta,Cuenta destino,Monto,Moneda,Monto recibido',
+    )
   })
 
   it('va del más antiguo al más reciente y con signo', () => {
     expect(lines(movements).slice(1, -1)).toEqual([
-      `2026-12-19,Ajuste,'=1+1,,Nómina,,-5.50,MXN`,
-      '2026-12-20,Traspaso,Traspaso,,Nómina,Ahorro,-100.00,MXN',
-      '2026-12-21,Gasto,"Café, ""La Parroquia""",Restaurantes,Nómina,,-100.00,MXN',
+      `2026-12-19,Ajuste,'=1+1,,Nómina,,-5.50,MXN,`,
+      '2026-12-20,Traspaso,Traspaso,,Nómina,Ahorro,-100.00,MXN,',
+      '2026-12-21,Gasto,"Café, ""La Parroquia""",Restaurantes,Nómina,,-100.00,MXN,',
     ])
   })
 

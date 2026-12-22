@@ -11,11 +11,13 @@ export interface Movement {
   type: MovementType
   description: string | null
   amount: number
+  transfer_amount: number | null // lo que llega en un traspaso entre monedas; null = lo mismo que amount
   date: string
   created_at: string
   account_name?: string
   account_currency?: string // moneda de la cuenta de origen — cada movimiento se muestra en su propia moneda
   transfer_account_name?: string | null
+  transfer_account_currency?: string | null
   category_name?: string | null
   category_color?: string | null
   subscription_name?: string | null
@@ -24,7 +26,7 @@ export interface Movement {
 
 export type MovementInput = Pick<
   Movement,
-  'account_id' | 'transfer_account_id' | 'category_id' | 'type' | 'description' | 'amount' | 'date'
+  'account_id' | 'transfer_account_id' | 'category_id' | 'type' | 'description' | 'amount' | 'transfer_amount' | 'date'
 >
 
 export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = {

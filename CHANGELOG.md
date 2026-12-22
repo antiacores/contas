@@ -2,6 +2,17 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.12.0 · 2026-12-21
+
+### Nuevo
+
+- Traspasos entre cuentas de distinta moneda: se guarda cuánto sale y cuánto llega. Contas propone el monto con el tipo de cambio del día y se puede corregir.
+- Al exportar a CSV o Excel aparece el monto recibido, y al importar ese archivo se recupera.
+
+### Mejorado
+
+- La app pide al navegador que conserve la sesión iniciada en el dispositivo.
+
 ## 0.11.1 · 2026-12-21
 
 ### Corregido

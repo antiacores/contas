@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Chip, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
+import { AmountField, Chip, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
 import { buttonClass } from '../../../components/ui/buttonClass'
 import { FormSheet } from '../../../components/ui/FormSheet'
 import { Sheet } from '../../../components/ui/Sheet'
@@ -8,6 +8,7 @@ import { Skeleton } from '../../../components/ui/states'
 import { today } from '../../../lib/dates'
 import { FormError } from '../../../lib/FormError'
 import { amountToInput, formatCurrency, parseAmount } from '../../../lib/format'
+import { useCurrencyRates } from '../../../lib/useCurrencyRates'
 import type { Account } from '../../accounts/types'
 import { useAccounts } from '../../accounts/useAccounts'
 import type { Category } from '../../categories/types'
@@ -90,11 +91,18 @@ function MovementForm({
   const [isNegative, setIsNegative] = useState(movement ? movement.amount < 0 : false)
   const [accountId, setAccountId] = useState(() => initialAccountId(movement, accounts))
   const [transferAccountId, setTransferAccountId] = useState(movement?.transfer_account_id ?? '')
+  // null: se propone lo que da el tipo de cambio del día, hasta que la persona lo corrige.
+  const [received, setReceived] = useState(movement?.transfer_amount ? amountToInput(movement.transfer_amount) : null)
   const [categoryId, setCategoryId] = useState(movement?.category_id ?? '')
   const [description, setDescription] = useState(movement?.description ?? '')
   const [date, setDate] = useState(movement?.date ?? today())
 
   const account = accounts.find((item) => item.id === accountId) ?? accounts[0]
+  const target = type === 'transferencia' ? accounts.find((item) => item.id === transferAccountId) : undefined
+  const isExchange = target !== undefined && target.currency !== account.currency
+  const rates = useCurrencyRates(isExchange ? [account.currency] : [], target?.currency ?? account.currency)
+  const suggested = rates.convert(parseAmount(amount) ?? 0, account.currency)
+  const receivedText = received ?? (isExchange && suggested > 0 ? suggested.toFixed(2) : '')
   const hasCategory = type === 'gasto' || type === 'ingreso'
   const options = hasCategory
     ? sortByUse(
@@ -111,15 +119,9 @@ function MovementForm({
     if (!date) throw new FormError('Elige una fecha.')
 
     if (type === 'transferencia') {
-      const target = accounts.find((item) => item.id === transferAccountId)
       if (!target) throw new FormError('Elige a qué cuenta llega el dinero.')
       if (target.id === account.id) throw new FormError('Elige dos cuentas distintas.')
-      // La base guarda un solo monto por movimiento: con dos monedas, un saldo quedaría mal.
-      if (target.currency !== account.currency) {
-        throw new FormError(
-          `Las cuentas usan monedas distintas (${account.currency} y ${target.currency}). Regístralo como un gasto y un ingreso.`,
-        )
-      }
+      if (isExchange && !parseAmount(receivedText)) throw new FormError(`Escribe cuánto llegó a ${target.name}.`)
     }
 
     // Al editar, lo que ya se había cargado a la tarjeta no cuenta dos veces.
@@ -135,6 +137,7 @@ function MovementForm({
       amount: type === 'ajuste' && isNegative ? -parsed : parsed,
       account_id: account.id,
       transfer_account_id: type === 'transferencia' ? transferAccountId : null,
+      transfer_amount: isExchange ? parseAmount(receivedText) : null,
       category_id: options.some((category) => category.id === categoryId) ? categoryId : null,
       description: description.trim() || null,
       date,
@@ -213,7 +216,10 @@ function MovementForm({
         <SelectField
           label={type === 'transferencia' ? 'Sale de' : 'Cuenta'}
           value={account.id}
-          onChange={(event) => setAccountId(event.target.value)}
+          onChange={(event) => {
+            setAccountId(event.target.value)
+            setReceived(null)
+          }}
         >
           {accounts.map((item) => (
             <option key={item.id} value={item.id}>
@@ -225,7 +231,10 @@ function MovementForm({
           <SelectField
             label="Llega a"
             value={transferAccountId}
-            onChange={(event) => setTransferAccountId(event.target.value)}
+            onChange={(event) => {
+              setTransferAccountId(event.target.value)
+              setReceived(null)
+            }}
           >
             <option value="">Elige</option>
             {accounts
@@ -238,6 +247,15 @@ function MovementForm({
           </SelectField>
         )}
       </div>
+
+      {isExchange && (
+        <AmountField
+          label={`Llega en ${target.currency}`}
+          hint="Propuesto con el tipo de cambio del día. Corrígelo con lo que llegó en realidad."
+          value={receivedText}
+          onChange={(event) => setReceived(event.target.value)}
+        />
+      )}
 
       <DateField label="Fecha" value={date} onChange={setDate} shortcuts />
 

@@ -1,6 +1,7 @@
 import { normalizeText } from '../../lib/text'
 import type { Account } from '../accounts/types'
 import type { Category } from '../categories/types'
+import { receivedAmount } from '../movements/amounts'
 import type { Movement, MovementInput, MovementType } from '../movements/types'
 import type { Columns, Table } from './columns'
 import { detectDateOrder, parseDate, parseSignedAmount } from './values'
@@ -43,12 +44,14 @@ const key = (accountId: string, date: string, amount: number) => `${accountId}|$
 
 // Cómo se ve un movimiento desde cada cuenta que toca. No se compara la
 // descripción: lo que anotaste como "Café" el banco lo llama "REST LA PARROQUIA".
-function movementKeys(movement: Pick<Movement, 'type' | 'amount' | 'date' | 'account_id' | 'transfer_account_id'>) {
+function movementKeys(
+  movement: Pick<Movement, 'type' | 'amount' | 'transfer_amount' | 'date' | 'account_id' | 'transfer_account_id'>,
+) {
   const { type, amount, date } = movement
   const sign = type === 'ingreso' || type === 'ajuste' ? 1 : -1
   const keys = [key(movement.account_id, date, amount * sign)]
   if (type === 'transferencia' && movement.transfer_account_id) {
-    keys.push(key(movement.transfer_account_id, date, amount))
+    keys.push(key(movement.transfer_account_id, date, receivedAmount(movement)))
   }
   return keys
 }
@@ -110,12 +113,16 @@ export function buildPlan(
 
     const type = TYPES[normalizeText(cell(row, columns.type))] ?? (signed > 0 ? 'ingreso' : 'gasto')
     let transferAccountId: string | null = null
+    let transferAmount: number | null = null
     if (type === 'transferencia') {
       const targetName = cell(row, columns.transferAccount)
       if (!targetName) throw new RowError('El traspaso no dice a qué cuenta llega.')
       const target = findAccount(targetName)
       if (target.id === account.id) throw new RowError('El traspaso sale y llega a la misma cuenta.')
-      if (target.currency !== account.currency) throw new RowError('El traspaso es entre monedas distintas.')
+      if (target.currency !== account.currency) {
+        transferAmount = Math.abs(parseSignedAmount(cell(row, columns.received)) ?? 0) || null
+        if (!transferAmount) throw new RowError('El traspaso es entre monedas distintas y no dice cuánto llegó.')
+      }
       transferAccountId = target.id
     }
 
@@ -132,6 +139,7 @@ export function buildPlan(
       amount: type === 'ajuste' ? signed : Math.abs(signed),
       account_id: account.id,
       transfer_account_id: transferAccountId,
+      transfer_amount: transferAmount,
       category_id: categoryId,
       // Al exportar se agrega un apóstrofo a los textos que parecen fórmula.
       description: cell(row, columns.description).replace(/^'(?=[=+\-@])/, '') || null,
@@ -183,9 +191,10 @@ export interface BalanceChange {
 export function balanceChanges(accounts: Account[], movements: MovementInput[]): BalanceChange[] {
   const changes = new Map<string, number>()
   const add = (id: string, amount: number) => changes.set(id, (changes.get(id) ?? 0) + amount)
-  for (const { type, amount, account_id, transfer_account_id } of movements) {
+  for (const movement of movements) {
+    const { type, amount, account_id, transfer_account_id } = movement
     add(account_id, type === 'ingreso' || type === 'ajuste' ? amount : -amount)
-    if (transfer_account_id) add(transfer_account_id, amount)
+    if (transfer_account_id) add(transfer_account_id, receivedAmount(movement))
   }
   return accounts
     .filter((account) => changes.has(account.id))

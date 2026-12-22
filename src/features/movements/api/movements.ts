@@ -19,6 +19,7 @@ function mapRow(row: any): Movement {
     account_name: row.account?.name,
     account_currency: row.account?.currency,
     transfer_account_name: row.transfer_account?.name ?? null,
+    transfer_account_currency: row.transfer_account?.currency ?? null,
     category_name: row.category?.name ?? null,
     category_color: row.category?.color ?? null,
     subscription_name: row.subscription?.name ?? null,

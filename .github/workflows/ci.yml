@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for archivo in supabase/tests/entorno.sql supabase/migrations/*.sql supabase/tests/pagos.sql; do
+          for archivo in supabase/tests/entorno.sql supabase/migrations/*.sql supabase/tests/pagos.sql supabase/tests/traspasos.sql; do
             echo "$archivo"
             psql "$DATABASE_URL" --quiet --set ON_ERROR_STOP=1 --file "$archivo"
           done

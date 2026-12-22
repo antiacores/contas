@@ -18,6 +18,7 @@ export function buildCsv(rows: ExportRow[]): string {
       escapeText(row.transferAccount),
       row.amount.toFixed(2),
       escapeText(row.currency),
+      row.received?.toFixed(2) ?? '',
     ].join(','),
   )
   // La marca inicial (BOM) le dice a Excel que es UTF-8; sin ella los acentos salen mal.
