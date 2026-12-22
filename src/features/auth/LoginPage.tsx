@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { Button } from '../../components/ui/Button'
+import { TextField } from '../../components/ui/fields'
+import { authErrorMessage } from '../../lib/errors'
 import { AuthLayout } from './AuthLayout'
-import { FormField } from './components/FormField'
-import { SubmitButton } from './components/SubmitButton'
 import { GoogleButton } from './components/GoogleButton'
 import { Divider } from './components/Divider'
 
@@ -24,11 +25,7 @@ export function LoginPage() {
     setLoading(false)
 
     if (signInError) {
-      setError(
-        signInError.message === 'Invalid login credentials'
-          ? 'Correo o contraseña incorrectos.'
-          : signInError.message,
-      )
+      setError(authErrorMessage(signInError))
       return
     }
 
@@ -42,15 +39,14 @@ export function LoginPage() {
       footer={
         <>
           ¿No tienes cuenta?{' '}
-          <Link to="/registro" className="font-medium text-charcoal underline">
+          <Link to="/registro" className="font-medium text-ink underline">
             Crea una
           </Link>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-        <FormField
-          id="email"
+        <TextField
           label="Correo"
           type="email"
           autoComplete="email"
@@ -58,8 +54,7 @@ export function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <FormField
-          id="password"
+        <TextField
           label="Contraseña"
           type="password"
           autoComplete="current-password"
@@ -69,21 +64,20 @@ export function LoginPage() {
         />
 
         {error && (
-          <p role="alert" className="text-sm text-error">
+          <p role="alert" className="text-sm text-error-ink">
             {error}
           </p>
         )}
 
-        <SubmitButton loading={loading}>Iniciar sesión</SubmitButton>
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Un momento…' : 'Iniciar sesión'}
+        </Button>
 
-        <Link
-          to="/recuperar-contrasena"
-          className="text-center text-sm text-taupe underline hover:text-slate"
-        >
+        <Link to="/recuperar-contrasena" className="text-center text-sm text-muted underline hover:text-ink">
           ¿Olvidaste tu contraseña?
         </Link>
       </form>
-            <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-6 flex flex-col gap-4">
         <Divider label="o" />
         <GoogleButton />
       </div>
