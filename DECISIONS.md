@@ -158,3 +158,11 @@
 - **Compras a meses:** en el calendario y los recordatorios, su mensualidad va dentro del pago de la tarjeta; aparte se contaría dos veces.
 - **Si no cuadra:** cuando la tarjeta debe menos que lo que falta de sus compras a meses, no se muestra un monto. Se explica qué revisar y las mensualidades siguen apareciendo aparte.
 - **Pago vencido:** pasada la fecha, lo que no se registró como pagado se suma al siguiente pago.
+
+## D-023 · El icono de una categoría se sugiere por su nombre
+
+- **Fecha:** 2026-12-22
+- **Decisión:** `categories.icon` guarda solo el icono elegido a mano. Vacío, la app muestra el sugerido por el nombre, así que las categorías que ya existían tienen icono sin tocar sus datos.
+- **Sugerencia:** es una lista de palabras en `src/features/categories/icons.ts`, sin servicios externos. Gana la primera palabra conocida del nombre; si no hay ninguna, se ve una etiqueta.
+- **Gasto o ingreso:** en los movimientos, una flecha pequeña junto al icono lo distingue por forma y color. El monto de un gasto sigue sin color, para que la lista no parezca una alarma.
+- **Alternativa descartada:** emojis; son muy coloridos y cambian en cada teléfono.

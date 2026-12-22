@@ -3,6 +3,7 @@ import { RowButton } from '../../../components/ui/layout'
 import { formatCurrency } from '../../../lib/format'
 import { formatDayHeading } from '../../../lib/dates'
 import { useSettings } from '../../../lib/settings/useSettings'
+import { CategoryBadge } from '../../categories/components/CategoryBadge'
 import { movementTitle, signedAmount } from '../amounts'
 import { useMovementForm } from '../movementForm'
 import type { Movement, MovementType } from '../types'
@@ -12,6 +13,14 @@ const ICONS: Record<MovementType, typeof ArrowUpRight> = {
   ingreso: ArrowDownLeft,
   transferencia: ArrowRightLeft,
   ajuste: SlidersHorizontal,
+}
+
+// Sin categoría, la flecha ocupa el lugar del icono.
+const PLAIN_TONES: Record<MovementType, string> = {
+  gasto: 'text-error-ink',
+  ingreso: 'text-success-ink',
+  transferencia: 'text-muted',
+  ajuste: 'text-muted',
 }
 
 interface MovementRowProps {
@@ -37,16 +46,37 @@ export function MovementRow({ movement, accountId, showDate = false }: MovementR
     ...movement.tags.map((tag) => `#${tag}`),
   ].filter(Boolean)
 
-  // Solo el ingreso lleva color y signo "+". Si cada gasto fuera rojo, la lista
-  // entera se sentiría como una alarma.
+  // La flecha pequeña distingue gasto e ingreso por forma y color (D-023). El monto solo
+  // lleva color en el ingreso: con cada gasto en rojo, la lista se sentiría como una alarma.
   const isIncome = amount > 0 && !isTransfer
   return (
     <RowButton
       onClick={() => openMovementForm(movement)}
       leading={
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sunken text-muted">
-          <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-        </span>
+        movement.category_name ? (
+          <span className="relative">
+            <CategoryBadge
+              name={movement.category_name}
+              icon={movement.category_icon}
+              color={movement.category_color}
+            />
+            <span
+              aria-hidden="true"
+              className={`absolute -right-1 -bottom-1 flex size-[18px] items-center justify-center rounded-full text-surface ring-2 ring-surface ${
+                movement.type === 'ingreso' ? 'bg-success-ink' : 'bg-error-ink'
+              }`}
+            >
+              <Icon size={12} strokeWidth={2.75} />
+            </span>
+          </span>
+        ) : (
+          <span
+            aria-hidden="true"
+            className={`flex size-10 shrink-0 items-center justify-center rounded-full bg-sunken ${PLAIN_TONES[movement.type]}`}
+          >
+            <Icon size={18} strokeWidth={1.75} />
+          </span>
+        )
       }
       title={title}
       subtitle={details.join(' · ')}

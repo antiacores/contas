@@ -2,6 +2,13 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.20.0 · 2026-12-22
+
+### Nuevo
+
+- Cada categoría tiene un icono. Contas sugiere uno según el nombre y puedes elegir otro.
+- Los movimientos muestran el icono de su categoría, con una flecha verde hacia adentro si es ingreso o terracota hacia afuera si es gasto. También se ve al elegir la categoría.
+
 ## 0.19.0 · 2026-12-22
 
 ### Nuevo

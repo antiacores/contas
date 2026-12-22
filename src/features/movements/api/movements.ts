@@ -6,7 +6,7 @@ const SELECT_WITH_JOINS = `
   *,
   account:accounts!movements_account_id_fkey(name, currency),
   transfer_account:accounts!movements_transfer_account_id_fkey(name, currency),
-  category:categories(name, color),
+  category:categories(name, color, icon),
   subscription:subscriptions(name),
   debt:debts(name)
 `
@@ -22,6 +22,7 @@ function mapRow(row: any): Movement {
     transfer_account_currency: row.transfer_account?.currency ?? null,
     category_name: row.category?.name ?? null,
     category_color: row.category?.color ?? null,
+    category_icon: row.category?.icon ?? null,
     subscription_name: row.subscription?.name ?? null,
     debt_name: row.debt?.name ?? null,
   }
