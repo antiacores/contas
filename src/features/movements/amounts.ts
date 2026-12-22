@@ -1,0 +1,85 @@
+import type { Movement } from './types'
+
+// Monto con su signo, visto desde una cuenta. Sin cuenta, una transferencia es
+// neutra: el dinero solo cambió de lugar.
+export function signedAmount(movement: Movement, accountId?: string): number {
+  switch (movement.type) {
+    case 'ingreso':
+      return movement.amount
+    case 'gasto':
+      return -movement.amount
+    case 'transferencia':
+      return accountId && movement.transfer_account_id === accountId ? movement.amount : -movement.amount
+    case 'ajuste':
+      return movement.amount // ya se guarda con su signo
+  }
+}
+
+export function movementTitle(movement: Movement): string {
+  if (movement.description) return movement.description
+  if (movement.category_name) return movement.category_name
+  if (movement.type === 'transferencia') return 'Traspaso'
+  if (movement.type === 'ajuste') return 'Ajuste de saldo'
+  return movement.type === 'ingreso' ? 'Ingreso' : 'Gasto'
+}
+
+type Convert = (amount: number, currency: string | null | undefined) => number
+
+export interface CashFlow {
+  income: number
+  expenses: number
+  net: number
+}
+
+// Transferencias y ajustes no cuentan: no son dinero que ganaste ni gastaste.
+export function cashFlow(movements: Movement[], convert: Convert): CashFlow {
+  let income = 0
+  let expenses = 0
+  for (const movement of movements) {
+    if (movement.type === 'ingreso') income += convert(movement.amount, movement.account_currency)
+    if (movement.type === 'gasto') expenses += convert(movement.amount, movement.account_currency)
+  }
+  return { income, expenses, net: income - expenses }
+}
+
+function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+// Busca en descripción, categoría, cuenta y monto, sin importar acentos ni mayúsculas.
+// Compara con el inicio de cada palabra: "cena" no debe encontrar "quincena".
+export function searchMovements(movements: Movement[], text: string): Movement[] {
+  const words = normalize(text).split(/\s+/).filter(Boolean)
+  return movements.filter((movement) => {
+    const haystack = normalize(
+      [
+        '', // deja un espacio al inicio para que la primera palabra también cuente
+        movementTitle(movement),
+        movement.category_name,
+        movement.account_name,
+        movement.transfer_account_name,
+        movement.amount.toFixed(2),
+      ].join(' '),
+    )
+    return words.every((word) => haystack.includes(` ${word.replace(/^\$|,/g, '')}`))
+  })
+}
+
+export interface MovementDay {
+  date: string
+  movements: Movement[]
+}
+
+// Espera la lista ya ordenada por fecha.
+export function groupByDay(movements: Movement[]): MovementDay[] {
+  const days: MovementDay[] = []
+  for (const movement of movements) {
+    const last = days.at(-1)
+    if (last?.date === movement.date) last.movements.push(movement)
+    else days.push({ date: movement.date, movements: [movement] })
+  }
+  return days
+}

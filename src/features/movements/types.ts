@@ -22,25 +22,23 @@ export interface Movement {
   debt_name?: string | null
 }
 
-export type MovementInput = Pick<Movement, 'account_id' | 'transfer_account_id' | 'category_id' | 'type' | 'description' | 'amount' | 'date'>
+export type MovementInput = Pick<
+  Movement,
+  'account_id' | 'transfer_account_id' | 'category_id' | 'type' | 'description' | 'amount' | 'date'
+>
 
 export const MOVEMENT_TYPE_LABELS: Record<MovementType, string> = {
   ingreso: 'Ingreso',
   gasto: 'Gasto',
-  transferencia: 'Transferencia',
+  transferencia: 'Traspaso',
   ajuste: 'Ajuste',
 }
 
-export interface MovementFilters {
-  type: MovementType | 'todos'
-  accountId: string | 'todas'
-  dateFrom: string | null
-  dateTo: string | null
-}
-
-export const DEFAULT_FILTERS: MovementFilters = {
-  type: 'todos',
-  accountId: 'todas',
-  dateFrom: null,
-  dateTo: null,
+// Todo es opcional: sin filtros se trae el historial completo.
+export interface MovementQuery {
+  type?: MovementType
+  accountId?: string
+  dateFrom?: string
+  dateTo?: string
+  limit?: number
 }

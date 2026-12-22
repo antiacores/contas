@@ -1,0 +1,252 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Chip, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
+import { buttonClass } from '../../../components/ui/buttonClass'
+import { FormSheet } from '../../../components/ui/FormSheet'
+import { Sheet } from '../../../components/ui/Sheet'
+import { Skeleton } from '../../../components/ui/states'
+import { today } from '../../../lib/dates'
+import { FormError } from '../../../lib/FormError'
+import { amountToInput, formatCurrency, parseAmount } from '../../../lib/format'
+import type { Account } from '../../accounts/types'
+import { useAccounts } from '../../accounts/useAccounts'
+import type { Category } from '../../categories/types'
+import { useCategories } from '../../categories/useCategories'
+import { createMovement, deleteMovement, updateMovement } from '../api/movements'
+import type { Movement, MovementType } from '../types'
+import { useMovements } from '../useMovements'
+
+const LAST_ACCOUNT_KEY = 'contas:last-account'
+
+const TYPE_OPTIONS: { value: MovementType; label: string }[] = [
+  { value: 'gasto', label: 'Gasto' },
+  { value: 'ingreso', label: 'Ingreso' },
+  { value: 'transferencia', label: 'Traspaso' },
+  { value: 'ajuste', label: 'Ajuste' },
+]
+
+const SAVED_MESSAGES: Record<MovementType, string> = {
+  gasto: 'Gasto guardado',
+  ingreso: 'Ingreso guardado',
+  transferencia: 'Traspaso guardado',
+  ajuste: 'Ajuste guardado',
+}
+
+interface MovementSheetProps {
+  movement: Movement | null // null = nuevo
+  onClose: () => void
+}
+
+export function MovementSheet({ movement, onClose }: MovementSheetProps) {
+  const { accounts, loading, error } = useAccounts()
+  const { categories } = useCategories()
+
+  if (loading || error || accounts.length === 0) {
+    return (
+      <Sheet title="Nuevo movimiento" onClose={onClose}>
+        {loading ? (
+          <Skeleton className="mb-6 h-64" />
+        ) : (
+          <div className="flex flex-col gap-5 pt-2 pb-8">
+            <p className="text-soft">
+              {error ?? 'Primero crea una cuenta: puede ser tu tarjeta, tu nómina o el efectivo que traes.'}
+            </p>
+            {!error && (
+              <Link to="/cuentas" onClick={onClose} className={buttonClass()}>
+                Crear una cuenta
+              </Link>
+            )}
+          </div>
+        )}
+      </Sheet>
+    )
+  }
+  return <MovementForm movement={movement} accounts={accounts} categories={categories} onClose={onClose} />
+}
+
+// Las categorías que más usas van primero, para no tener que buscarlas.
+function sortByUse(categories: Category[], recent: Movement[]): Category[] {
+  const uses = new Map<string, number>()
+  for (const { category_id } of recent) {
+    if (category_id) uses.set(category_id, (uses.get(category_id) ?? 0) + 1)
+  }
+  return [...categories].sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0))
+}
+
+function initialAccountId(movement: Movement | null, accounts: Account[]): string {
+  const candidate = movement?.account_id ?? localStorage.getItem(LAST_ACCOUNT_KEY)
+  return accounts.some((account) => account.id === candidate) ? candidate! : accounts[0].id
+}
+
+function MovementForm({
+  movement,
+  accounts,
+  categories,
+  onClose,
+}: MovementSheetProps & { accounts: Account[]; categories: Category[] }) {
+  const { movements: recent } = useMovements({ limit: 60 })
+  const [type, setType] = useState<MovementType>(movement?.type ?? 'gasto')
+  const [amount, setAmount] = useState(movement ? amountToInput(movement.amount) : '')
+  const [isNegative, setIsNegative] = useState(movement ? movement.amount < 0 : false)
+  const [accountId, setAccountId] = useState(() => initialAccountId(movement, accounts))
+  const [transferAccountId, setTransferAccountId] = useState(movement?.transfer_account_id ?? '')
+  const [categoryId, setCategoryId] = useState(movement?.category_id ?? '')
+  const [description, setDescription] = useState(movement?.description ?? '')
+  const [date, setDate] = useState(movement?.date ?? today())
+
+  const account = accounts.find((item) => item.id === accountId) ?? accounts[0]
+  const hasCategory = type === 'gasto' || type === 'ingreso'
+  const options = hasCategory
+    ? sortByUse(
+        categories.filter((category) => category.type === type),
+        recent,
+      )
+    : []
+  const credit =
+    account.type === 'credito' && account.credit_limit != null ? account.credit_limit + account.current_balance : null
+
+  async function handleSubmit() {
+    const parsed = parseAmount(amount)
+    if (!parsed) throw new FormError('Escribe un monto mayor a cero.')
+    if (!date) throw new FormError('Elige una fecha.')
+
+    if (type === 'transferencia') {
+      const target = accounts.find((item) => item.id === transferAccountId)
+      if (!target) throw new FormError('Elige a qué cuenta llega el dinero.')
+      if (target.id === account.id) throw new FormError('Elige dos cuentas distintas.')
+      // La base guarda un solo monto por movimiento: con dos monedas, un saldo quedaría mal.
+      if (target.currency !== account.currency) {
+        throw new FormError(
+          `Las cuentas usan monedas distintas (${account.currency} y ${target.currency}). Regístralo como un gasto y un ingreso.`,
+        )
+      }
+    }
+
+    // Al editar, lo que ya se había cargado a la tarjeta no cuenta dos veces.
+    const alreadyCharged = movement?.type === 'gasto' && movement.account_id === account.id ? movement.amount : 0
+    if (type === 'gasto' && credit !== null && parsed > credit + alreadyCharged) {
+      throw new FormError(
+        `Pasa de tu crédito disponible (${formatCurrency(Math.max(credit + alreadyCharged, 0), account.currency)}).`,
+      )
+    }
+
+    const input = {
+      type,
+      amount: type === 'ajuste' && isNegative ? -parsed : parsed,
+      account_id: account.id,
+      transfer_account_id: type === 'transferencia' ? transferAccountId : null,
+      category_id: options.some((category) => category.id === categoryId) ? categoryId : null,
+      description: description.trim() || null,
+      date,
+    }
+    if (movement) await updateMovement(movement.id, input)
+    else await createMovement(input)
+    localStorage.setItem(LAST_ACCOUNT_KEY, account.id)
+  }
+
+  return (
+    <FormSheet
+      title={movement ? 'Editar movimiento' : 'Nuevo movimiento'}
+      submitLabel="Guardar"
+      success={SAVED_MESSAGES[type]}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      remove={
+        movement
+          ? {
+              question: '¿Eliminar este movimiento? El saldo de la cuenta se ajustará.',
+              success: 'Movimiento eliminado',
+              action: () => deleteMovement(movement.id),
+            }
+          : undefined
+      }
+    >
+      <Segmented label="Tipo de movimiento" value={type} options={TYPE_OPTIONS} onChange={setType} />
+
+      <label className="flex flex-col items-center gap-1 py-1">
+        <span className="sr-only">Monto</span>
+        <input
+          inputMode="decimal"
+          autoComplete="off"
+          data-autofocus={movement ? undefined : true}
+          placeholder="$0"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          className="tabular w-full bg-transparent text-center !text-5xl font-semibold tracking-tight placeholder:text-line-strong focus:outline-none"
+        />
+        <span className="text-[13px] text-muted">
+          {account.currency}
+          {type === 'gasto' && credit !== null && ` · Disponible ${formatCurrency(credit, account.currency)}`}
+        </span>
+      </label>
+
+      {type === 'ajuste' && (
+        <Segmented
+          label="Dirección del ajuste"
+          value={isNegative ? 'restar' : 'sumar'}
+          options={[
+            { value: 'sumar', label: 'Sumar al saldo' },
+            { value: 'restar', label: 'Restar del saldo' },
+          ]}
+          onChange={(value) => setIsNegative(value === 'restar')}
+        />
+      )}
+
+      {options.length > 0 && (
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-sm font-medium text-soft">Categoría</legend>
+          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 scrollbar-hide sm:mx-0 sm:flex-wrap sm:px-0">
+            {options.map((category) => (
+              <Chip
+                key={category.id}
+                selected={category.id === categoryId}
+                onClick={() => setCategoryId(category.id === categoryId ? '' : category.id)}
+              >
+                {category.name}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      <div className={type === 'transferencia' ? 'grid grid-cols-2 gap-3' : ''}>
+        <SelectField
+          label={type === 'transferencia' ? 'Sale de' : 'Cuenta'}
+          value={account.id}
+          onChange={(event) => setAccountId(event.target.value)}
+        >
+          {accounts.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </SelectField>
+        {type === 'transferencia' && (
+          <SelectField
+            label="Llega a"
+            value={transferAccountId}
+            onChange={(event) => setTransferAccountId(event.target.value)}
+          >
+            <option value="">Elige</option>
+            {accounts
+              .filter((item) => item.id !== account.id)
+              .map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+          </SelectField>
+        )}
+      </div>
+
+      <DateField label="Fecha" value={date} onChange={setDate} shortcuts />
+
+      <TextField
+        label="Descripción (opcional)"
+        placeholder="Ej. Café con Ana"
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+      />
+    </FormSheet>
+  )
+}

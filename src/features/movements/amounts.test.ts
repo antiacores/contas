@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { cashFlow, groupByDay, searchMovements, signedAmount } from './amounts'
+import type { Movement } from './types'
+
+function movement(data: Partial<Movement>): Movement {
+  return {
+    id: 'm',
+    user_id: 'u',
+    account_id: 'nomina',
+    transfer_account_id: null,
+    category_id: null,
+    subscription_id: null,
+    debt_id: null,
+    type: 'gasto',
+    description: null,
+    amount: 100,
+    date: '2026-12-21',
+    created_at: '',
+    account_currency: 'MXN',
+    ...data,
+  }
+}
+
+const convert = (amount: number, currency: string | null | undefined) => (currency === 'USD' ? amount * 20 : amount)
+
+describe('signedAmount', () => {
+  it('una transferencia suma en la cuenta que recibe y resta en la que envía', () => {
+    const transfer = movement({ type: 'transferencia', transfer_account_id: 'ahorro' })
+    expect(signedAmount(transfer, 'ahorro')).toBe(100)
+    expect(signedAmount(transfer, 'nomina')).toBe(-100)
+  })
+
+  it('un ajuste conserva su signo', () => {
+    expect(signedAmount(movement({ type: 'ajuste', amount: -50 }))).toBe(-50)
+  })
+})
+
+describe('cashFlow', () => {
+  it('convierte monedas e ignora transferencias y ajustes', () => {
+    const flow = cashFlow(
+      [
+        movement({ type: 'ingreso', amount: 1000 }),
+        movement({ type: 'gasto', amount: 10, account_currency: 'USD' }),
+        movement({ type: 'transferencia', amount: 999 }),
+        movement({ type: 'ajuste', amount: 999 }),
+      ],
+      convert,
+    )
+    expect(flow).toEqual({ income: 1000, expenses: 200, net: 800 })
+  })
+})
+
+describe('searchMovements', () => {
+  const list = [
+    movement({ id: 'cena', description: 'Cena con amigas', category_name: 'Restaurantes', amount: 1070 }),
+    movement({ id: 'quincena', description: 'Quincena', category_name: 'Nómina', type: 'ingreso', amount: 24500 }),
+  ]
+  const ids = (text: string) => searchMovements(list, text).map((item) => item.id)
+
+  it('ignora acentos y mayúsculas', () => expect(ids('NOMINA')).toEqual(['quincena']))
+  it('busca desde el inicio de la palabra', () => expect(ids('cena')).toEqual(['cena']))
+  it('combina palabras de distintos campos', () => expect(ids('amigas rest')).toEqual(['cena']))
+  it('encuentra por monto', () => expect(ids('$1,070')).toEqual(['cena']))
+})
+
+describe('groupByDay', () => {
+  it('junta los movimientos del mismo día', () => {
+    const days = groupByDay([movement({}), movement({}), movement({ date: '2026-12-20' })])
+    expect(days.map((day) => [day.date, day.movements.length])).toEqual([
+      ['2026-12-21', 2],
+      ['2026-12-20', 1],
+    ])
+  })
+})
