@@ -14,6 +14,7 @@ import { useCurrencyRates } from '../../../lib/useCurrencyRates'
 import { creditStatus } from '../../accounts/credit'
 import type { Account } from '../../accounts/types'
 import { useAccounts } from '../../accounts/useAccounts'
+import { resolveIcon } from '../../categories/icons'
 import type { Category } from '../../categories/types'
 import { useCategories } from '../../categories/useCategories'
 import { createMovement, deleteMovement, updateMovement } from '../api/movements'
@@ -234,15 +235,21 @@ function MovementForm({
         <fieldset className="min-w-0">
           <legend className="mb-2 text-sm font-medium text-soft">Categoría</legend>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 scrollbar-hide sm:mx-0 sm:flex-wrap sm:px-0">
-            {options.map((category) => (
-              <Chip
-                key={category.id}
-                selected={category.id === categoryId}
-                onClick={() => setCategoryId(category.id === categoryId ? '' : category.id)}
-              >
-                {category.name}
-              </Chip>
-            ))}
+            {options.map((category) => {
+              const { Icon } = resolveIcon(category.icon, category.name)
+              return (
+                <Chip
+                  key={category.id}
+                  selected={category.id === categoryId}
+                  onClick={() => setCategoryId(category.id === categoryId ? '' : category.id)}
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                    {category.name}
+                  </span>
+                </Chip>
+              )
+            })}
           </div>
         </fieldset>
       )}

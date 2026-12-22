@@ -23,6 +23,7 @@ export interface Movement {
   transfer_account_currency?: string | null
   category_name?: string | null
   category_color?: string | null
+  category_icon?: string | null
   subscription_name?: string | null
   debt_name?: string | null
 }

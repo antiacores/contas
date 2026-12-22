@@ -6,6 +6,7 @@ import { EmptyState, ErrorNote, ListSkeleton } from '../../components/ui/states'
 import { errorMessage } from '../../lib/errors'
 import { refreshAll } from '../../lib/queryClient'
 import { createCategories } from './api/categories'
+import { CategoryBadge } from './components/CategoryBadge'
 import { CategorySheet } from './components/CategorySheet'
 import { SUGGESTED_CATEGORIES, type Category } from './types'
 import { useCategories } from './useCategories'
@@ -73,13 +74,7 @@ export function CategoriesPage() {
               <li key={category.id}>
                 <RowButton
                   onClick={() => setSheet({ category })}
-                  leading={
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: category.color }}
-                    />
-                  }
+                  leading={<CategoryBadge name={category.name} icon={category.icon} color={category.color} />}
                   title={category.name}
                 />
               </li>

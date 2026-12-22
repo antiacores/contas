@@ -6,11 +6,12 @@ export interface Category {
   name: string
   type: CategoryType
   color: string
+  icon: string | null // el elegido a mano; null = el sugerido por el nombre (ver icons.ts)
   position: number
   created_at: string
 }
 
-export type CategoryInput = Pick<Category, 'name' | 'type' | 'color'>
+export type CategoryInput = Pick<Category, 'name' | 'type' | 'color'> & Partial<Pick<Category, 'icon'>>
 
 // Sugerencias iniciales tomadas de PROJECT.md — el usuario las puede
 // agregar con un clic, editarlas o borrarlas después; no son fijas.
