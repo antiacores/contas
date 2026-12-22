@@ -31,6 +31,7 @@ const SubscriptionsPage = lazy(() =>
   import('./features/subscriptions/SubscriptionsPage').then((m) => ({ default: m.SubscriptionsPage })),
 )
 const DebtsPage = lazy(() => import('./features/debts/DebtsPage').then((m) => ({ default: m.DebtsPage })))
+const CalendarPage = lazy(() => import('./features/payments/CalendarPage').then((m) => ({ default: m.CalendarPage })))
 const StatisticsPage = lazy(() =>
   import('./features/statistics/StatisticsPage').then((m) => ({ default: m.StatisticsPage })),
 )
@@ -67,6 +68,7 @@ function App() {
                       <Route path="/ahorros/:goalId" element={<GoalDetailPage />} />
                       <Route path="/suscripciones" element={<SubscriptionsPage />} />
                       <Route path="/deudas" element={<DebtsPage />} />
+                      <Route path="/calendario" element={<CalendarPage />} />
                       <Route path="/estadisticas" element={<StatisticsPage />} />
                       <Route path="/categorias" element={<CategoriesPage />} />
                       <Route path="/configuracion" element={<SettingsPage />} />

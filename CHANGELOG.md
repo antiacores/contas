@@ -2,6 +2,13 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.15.0 · 2026-12-21
+
+### Nuevo
+
+- Calendario de pagos: el mes con los días en que toca pagar suscripciones y deudas, y cuánto suman. Se abre desde "Próximos pagos" en Inicio y desde Más.
+- Recordatorios: agrega tus pagos al calendario del teléfono, con aviso ese día, 1 día antes o 3 días antes.
+
 ## 0.14.0 · 2026-12-21
 
 ### Nuevo

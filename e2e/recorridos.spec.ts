@@ -198,3 +198,32 @@ test('exportar los movimientos a CSV', async ({ page }) => {
   expect(content).toContain('Café')
   expect(content).toContain('-95.00')
 })
+
+test('el calendario muestra los pagos del mes y crea los recordatorios', async ({ page }) => {
+  const account = await pesos()
+  const service = { amount: 249, frequency: 'mensual', account_id: account }
+  await insert('subscriptions', { ...service, name: 'Netflix', next_payment_date: '2026-12-23' })
+  await insert('debts', {
+    name: 'Celular',
+    total_amount: 1200,
+    monthly_payment: 500,
+    next_due_date: '2026-12-30',
+    account_id: account,
+  })
+  await signIn(page)
+  await page.goto('/calendario')
+  await expect(page.getByText('$749.00')).toBeVisible()
+  await page.getByRole('button', { name: 'Miércoles, 23 de diciembre, 1 pago' }).click()
+  await expect(page.getByText('Celular')).toHaveCount(0)
+
+  // En febrero la deuda termina con un pago menor.
+  await page.getByRole('button', { name: 'Mes siguiente' }).click()
+  await page.getByRole('button', { name: 'Mes siguiente' }).click()
+  await expect(page.getByText('$449.00')).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Agregar a mi calendario' }).click()
+  const content = await readFile(await (await download).path(), 'utf8')
+  expect(content).toContain('SUMMARY:Pagar Netflix')
+  expect(content).toContain('COUNT=3')
+})

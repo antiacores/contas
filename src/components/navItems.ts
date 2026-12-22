@@ -1,5 +1,6 @@
 import {
   ArrowRightLeft,
+  CalendarDays,
   ChartNoAxesColumn,
   Download,
   Ellipsis,
@@ -30,6 +31,7 @@ export const PLANNING_ITEMS: NavItem[] = [
   { to: '/ahorros', label: 'Ahorros', icon: PiggyBank, description: 'Dinero apartado para tus metas' },
   { to: '/suscripciones', label: 'Suscripciones', icon: Repeat, description: 'Pagos que se repiten' },
   { to: '/deudas', label: 'Deudas', icon: HandCoins, description: 'Lo que debes y cuánto falta' },
+  { to: '/calendario', label: 'Calendario', icon: CalendarDays, description: 'Qué día toca pagar' },
 ]
 
 export const INSIGHT_ITEMS: NavItem[] = [

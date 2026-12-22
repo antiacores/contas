@@ -1,6 +1,6 @@
 # Contas
 
-Tus finanzas, en orden. App web instalable (PWA) de finanzas personales: cuentas, movimientos, presupuestos, ahorros, suscripciones, deudas, estadísticas y exportación a PDF, Excel o CSV, e importación desde CSV.
+Tus finanzas, en orden. App web instalable (PWA) de finanzas personales: cuentas, movimientos, presupuestos, ahorros, suscripciones, deudas, calendario de pagos, estadísticas y exportación a PDF, Excel o CSV, e importación desde CSV.
 
 ## Empezar
 
@@ -12,11 +12,11 @@ cp .env.example .env   # y llena los valores
 npm run dev            # http://localhost:5173
 ```
 
-| Variable                 | Para qué sirve                                                                |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `VITE_SUPABASE_URL`      | Dirección de tu proyecto de Supabase                                          |
-| `VITE_SUPABASE_ANON_KEY` | Clave pública de Supabase                                                     |
-| `VITE_LOGO_DEV_TOKEN`    | Opcional. Logos de bancos y servicios (logo.dev); sin ella se ven iniciales   |
+| Variable                 | Para qué sirve                                                              |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`      | Dirección de tu proyecto de Supabase                                        |
+| `VITE_SUPABASE_ANON_KEY` | Clave pública de Supabase                                                   |
+| `VITE_LOGO_DEV_TOKEN`    | Opcional. Logos de bancos y servicios (logo.dev); sin ella se ven iniciales |
 
 ## Comandos
 
