@@ -1,49 +1,46 @@
-import { useEffect, useState } from 'react'
+import { useQueries } from '@tanstack/react-query'
 import { getExchangeRate } from './exchangeRate'
 
-// Trae el tipo de cambio de todas las monedas distintas a `target` que aparezcan
-// en `currencies`, en una sola tanda. Devuelve una función `convert` lista para
-// usar — si una moneda ya es la de destino, o el tipo de cambio no cargó todavía,
-// no rompe: devuelve el monto tal cual en vez de fallar o mostrar NaN.
+const SIX_HOURS = 6 * 60 * 60_000
+const storageKey = (from: string, to: string) => `contas:rate:${from}:${to}`
+
+// Guarda el último tipo de cambio conocido para usarlo si el servicio no responde.
+async function getRateWithFallback(from: string, to: string): Promise<number> {
+  try {
+    const rate = await getExchangeRate(from, to)
+    localStorage.setItem(storageKey(from, to), String(rate))
+    return rate
+  } catch (error) {
+    const saved = Number(localStorage.getItem(storageKey(from, to)))
+    if (saved > 0) return saved
+    throw error
+  }
+}
+
+// `convert` lleva cualquier monto a la moneda `target`. Si no hay tipo de cambio,
+// el monto cuenta como cero y la moneda aparece en `missing`: es preferible
+// avisar que falta algo a sumar 100 dólares como si fueran 100 pesos.
 export function useCurrencyRates(currencies: string[], target: string) {
-  const uniqueForeign = Array.from(new Set(currencies)).filter((c) => c && c !== target)
-  const key = uniqueForeign.slice().sort().join(',')
+  const foreign = Array.from(new Set(currencies)).filter((code) => code && code !== target)
 
-  const [rates, setRates] = useState<Record<string, number>>({})
-  const [loading, setLoading] = useState(uniqueForeign.length > 0)
+  const results = useQueries({
+    queries: foreign.map((from) => ({
+      queryKey: ['exchange-rate', from, target],
+      queryFn: () => getRateWithFallback(from, target),
+      staleTime: SIX_HOURS,
+    })),
+  })
 
-  useEffect(() => {
-    let cancelled = false
+  const rates = new Map(foreign.map((from, index) => [from, results[index].data]))
 
-    if (uniqueForeign.length === 0) {
-      setRates({})
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    Promise.all(uniqueForeign.map((c) => getExchangeRate(c, target).then((rate) => [c, rate] as const)))
-      .then((entries) => {
-        if (!cancelled) setRates(Object.fromEntries(entries))
-      })
-      .catch(() => {
-        if (!cancelled) setRates({})
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, target])
-
-  function convert(amount: number, from: string): number {
+  function convert(amount: number, from: string | null | undefined): number {
     if (!from || from === target) return amount
-    const rate = rates[from]
-    return rate ? amount * rate : amount
+    return amount * (rates.get(from) ?? 0)
   }
 
-  return { rates, loading, convert }
+  return {
+    convert,
+    loading: results.some((result) => result.isLoading),
+    missing: foreign.filter((_, index) => results[index].isError),
+  }
 }
