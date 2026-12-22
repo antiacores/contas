@@ -24,3 +24,23 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # Corre las migraciones en una base vacía y prueba los pagos y los permisos.
+  base-de-datos:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for archivo in supabase/tests/entorno.sql supabase/migrations/*.sql supabase/tests/pagos.sql; do
+            echo "$archivo"
+            psql "$DATABASE_URL" --quiet --set ON_ERROR_STOP=1 --file "$archivo"
+          done
