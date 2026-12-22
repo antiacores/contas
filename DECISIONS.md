@@ -141,3 +141,11 @@
 - **Motivo:** La compra ya está en el saldo de la tarjeta. Como gasto se contaba dos veces y la tarjeta nunca bajaba.
 - **Pagar todo junto:** quien paga la tarjeta completa registra un solo traspaso y marca la mensualidad con "Con toda la tarjeta", que no crea otro movimiento.
 - **Sin llave foránea:** con dos llaves hacia `accounts`, la versión publicada dejaría de mostrar las deudas mientras se une el PR.
+
+## D-021 · El logo de un servicio se busca por su nombre
+
+- **Fecha:** 2026-12-22
+- **Decisión:** Si un servicio no está en la lista de Contas, su nombre se manda a logo.dev para pedir el logo. Si no existe, se ven las iniciales.
+- **Motivo:** Antía quiere ver el logo de todo lo que paga, y una lista propia nunca estaría completa.
+- **Privacidad:** logo.dev recibe el nombre escrito, nunca montos, fechas ni cuentas. Los nombres comunes, como "Renta" o "Psicóloga", no se mandan.
+- **Límite:** logo.dev elige la empresa de nombre más parecido y a veces se equivoca ("CFE" daba el logo de otra). Se corrige agregando el servicio a `services.ts` con su página.

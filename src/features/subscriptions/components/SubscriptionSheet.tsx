@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Repeat } from 'lucide-react'
+import { BrandBadge } from '../../../components/BrandBadge'
 import { AmountField, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
 import { FormSheet } from '../../../components/ui/FormSheet'
 import { dayOfMonth, today } from '../../../lib/dates'
@@ -9,10 +11,28 @@ import { useSettings } from '../../../lib/settings/useSettings'
 import type { Account } from '../../accounts/types'
 import type { Category } from '../../categories/types'
 import { createSubscription, deleteSubscription, updateSubscription } from '../api/subscriptions'
-import { SUBSCRIPTION_SERVICES } from '../services'
+import { serviceLogo, SUBSCRIPTION_SERVICES } from '../services'
 import { FREQUENCY_LABELS, type Subscription, type SubscriptionFrequency } from '../types'
 
 const DEFAULT_COLOR = '#8A9AA5'
+
+// Logo del servicio que se está escribiendo. Espera a que termine de escribir para no
+// pedir uno por cada letra.
+function ServiceLogo({ name }: { name: string }) {
+  const [settled, setSettled] = useState(name)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(name), 600)
+    return () => clearTimeout(timer)
+  }, [name])
+  if (!name.trim()) {
+    return (
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-sunken text-muted">
+        <Repeat size={20} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+    )
+  }
+  return <BrandBadge name={name} logo={serviceLogo(settled)} size={48} />
+}
 
 interface SubscriptionSheetProps {
   subscription: Subscription | null
@@ -85,13 +105,18 @@ export function SubscriptionSheet({ subscription, accounts, categories, onClose 
         />
       )}
 
-      <TextField
-        label="Servicio"
-        placeholder="Ej. Netflix"
-        list="servicios-conocidos"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
+      <div className="flex items-end gap-3">
+        <ServiceLogo name={name} />
+        <div className="min-w-0 flex-1">
+          <TextField
+            label="Servicio"
+            placeholder="Ej. Netflix"
+            list="servicios-conocidos"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+      </div>
       <datalist id="servicios-conocidos">
         {SUBSCRIPTION_SERVICES.map((service) => (
           <option key={service.name} value={service.name} />

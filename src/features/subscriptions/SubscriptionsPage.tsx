@@ -17,7 +17,7 @@ import { useCategories } from '../categories/useCategories'
 import { markSubscriptionAsPaid } from './api/subscriptions'
 import { SubscriptionSheet } from './components/SubscriptionSheet'
 import { monthlyCost } from './dateUtils'
-import { findServiceByName } from './services'
+import { serviceLogo } from './services'
 import { FREQUENCY_LABELS, type Subscription } from './types'
 import { useSubscriptions } from './useSubscriptions'
 
@@ -84,9 +84,7 @@ export function SubscriptionsPage() {
                 <li key={subscription.id} className="flex items-center pr-3">
                   <RowButton
                     onClick={() => setSheet({ subscription })}
-                    leading={
-                      <BrandBadge name={subscription.name} domain={findServiceByName(subscription.name)?.domain} />
-                    }
+                    leading={<BrandBadge name={subscription.name} logo={serviceLogo(subscription.name)} />}
                     title={subscription.name}
                     subtitle={
                       <span className={isLate ? 'text-error-ink' : ''}>
@@ -118,9 +116,7 @@ export function SubscriptionsPage() {
               <li key={subscription.id}>
                 <RowButton
                   onClick={() => setSheet({ subscription })}
-                  leading={
-                    <BrandBadge name={subscription.name} domain={findServiceByName(subscription.name)?.domain} />
-                  }
+                  leading={<BrandBadge name={subscription.name} logo={serviceLogo(subscription.name)} />}
                   title={subscription.name}
                   subtitle={FREQUENCY_LABELS[subscription.frequency]}
                   value={formatCurrency(subscription.amount, subscription.currency)}
