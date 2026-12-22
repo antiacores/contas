@@ -80,3 +80,10 @@
 - **Decisión:** `movements.transfer_amount` guarda lo que llega, en la moneda de la cuenta destino. Vacío significa que llegó lo mismo que salió.
 - **Motivo:** Con un solo monto, uno de los dos saldos quedaba mal. Guardar lo que llegó de verdad incluye la comisión y el tipo de cambio del banco.
 - **Alternativas descartadas:** guardar el tipo de cambio, porque el redondeo no siempre da el saldo del banco; registrar un gasto y un ingreso, porque infla los gastos del mes.
+
+## D-013 · Los recorridos usan una base de verdad, no respuestas simuladas
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Playwright recorre la app contra un Postgres con nuestras migraciones, abierto con PostgREST, que es lo que usa Supabase. Solo se simulan el inicio de sesión, el tipo de cambio y la fecha.
+- **Motivo:** Los errores más serios que ha tenido la app estaban entre ella y la base: la moneda que no se guardaba y el límite que se borraba. Con respuestas simuladas no se habrían visto.
+- **Alternativa descartada:** el Supabase local completo; levanta una docena de servicios y aquí hacen falta dos.

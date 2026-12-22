@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
+    include: ['src/**/*.test.ts'], // los recorridos de e2e/ corren aparte, con Playwright
     // Las fechas se prueban en la zona horaria de quien usa la app, no en UTC.
     env: { TZ: 'America/Mexico_City' },
   },

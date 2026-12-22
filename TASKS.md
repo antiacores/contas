@@ -11,10 +11,11 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Importar movimientos desde CSV (0.11.0)
 - [x] Esquema de la base en el repositorio y pagos en un solo paso (0.11.1)
 - [x] Traspasos entre cuentas de distinta moneda (0.12.0)
+- [x] Recorridos automáticos de los flujos principales en un navegador (0.12.1)
 
 ## Fase 10 · Versión 1.0
 
-- [ ] Pruebas de los flujos principales en un navegador
+- [ ] Revisar la app en un iPhone de verdad, con unos días de uso
 
 ## Necesitan cambios en la base de datos
 

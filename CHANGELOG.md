@@ -2,6 +2,12 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.12.1 · 2026-12-21
+
+### Interno
+
+- Once recorridos automáticos en un navegador, contra una base con las migraciones y los permisos de verdad: sesión, privacidad, moneda, tarjetas, gasto con presupuesto, traspaso, suscripción, deuda, ahorro, importar y exportar.
+
 ## 0.12.0 · 2026-12-21
 
 ### Nuevo

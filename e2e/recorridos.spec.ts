@@ -1,0 +1,175 @@
+import { readFile } from 'node:fs/promises'
+import type { Page } from '@playwright/test'
+import { ANA, BETO, expect, insert, prepare, signIn, test } from './app.ts'
+
+const pesos = (extra = {}) => insert('accounts', { name: 'Nómina', type: 'nomina', initial_balance: 5000, ...extra })
+
+const save = (page: Page, name: string) => page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
+
+async function expectBalance(page: Page, account: string, balance: string) {
+  await page.goto('/cuentas')
+  await expect(page.getByRole('listitem').filter({ hasText: account })).toContainText(balance)
+}
+
+test('sin sesión, la app pide entrar', async ({ page }) => {
+  await page.goto('/cuentas')
+  await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible()
+})
+
+test('nadie ve las cuentas de otra persona', async ({ page }) => {
+  await pesos()
+  await insert('accounts', { name: 'Cuenta de Beto', type: 'debito', initial_balance: 1 }, BETO)
+  await signIn(page, ANA)
+  await page.goto('/cuentas')
+  await expect(page.getByText('Nómina').first()).toBeVisible()
+  await expect(page.getByText('Cuenta de Beto')).toHaveCount(0)
+})
+
+test('la moneda principal se conserva al volver a abrir', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/configuracion')
+  const currency = page.getByRole('combobox').first()
+  for (const choice of ['USD', 'MXN']) {
+    await currency.selectOption(choice)
+    await expect(page.getByText('Moneda actualizada').last()).toBeVisible()
+    await page.reload()
+    await expect(currency).toHaveValue(choice)
+  }
+})
+
+test('editar una tarjeta conserva su límite', async ({ page }) => {
+  await insert('accounts', { name: 'Tarjeta', type: 'credito', initial_balance: -1000, credit_limit: 10000 })
+  await signIn(page)
+  await page.goto('/cuentas')
+  await page.getByText('Tarjeta', { exact: true }).click()
+  await expect(page.getByLabel('Límite de crédito')).toHaveValue('10000')
+  await save(page, 'Guardar cambios')
+  await expect(page.getByText('Cuenta actualizada')).toBeVisible()
+  await expectBalance(page, 'Tarjeta', 'Disponible $9,000.00')
+})
+
+test('registrar un gasto baja el saldo y cuenta en su presupuesto', async ({ page }) => {
+  await pesos()
+  const food = await insert('categories', { name: 'Supermercado', type: 'gasto', color: '#A7645C' })
+  await insert('budgets', { category_id: food, amount: 1000 })
+  await signIn(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click()
+  await page.getByRole('dialog').locator('input[inputmode=decimal]').fill('250.50')
+  await page.getByRole('dialog').getByText('Supermercado').click()
+  await save(page, 'Guardar')
+  await expect(page.getByText('Gasto guardado')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$4,749.50')
+  await page.goto('/presupuestos')
+  await expect(page.getByText('Quedan $750')).toBeVisible()
+})
+
+test('un traspaso entre monedas mueve cada saldo en la suya', async ({ page }) => {
+  await pesos()
+  await insert('accounts', { name: 'Dólares', type: 'ahorro', currency: 'USD', initial_balance: 0 })
+  await signIn(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('Traspaso').click()
+  await dialog.locator('input[inputmode=decimal]').first().fill('1000')
+  await dialog.getByLabel('Sale de').selectOption({ label: 'Nómina' })
+  await dialog.getByLabel('Llega a').selectOption({ label: 'Dólares' })
+  await expect(dialog.getByLabel('Llega en USD')).toHaveValue('50.00') // propuesto con el tipo de cambio
+  await dialog.getByLabel('Llega en USD').fill('48.75')
+  await save(page, 'Guardar')
+  await expect(page.getByText('Traspaso guardado')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$4,000.00')
+  await expectBalance(page, 'Dólares', '48.75')
+})
+
+test('una suscripción no se paga dos veces desde dos pantallas', async ({ page, context }) => {
+  const account = await pesos()
+  await insert('subscriptions', {
+    name: 'Netflix',
+    amount: 249,
+    frequency: 'mensual',
+    next_payment_date: '2026-12-21',
+    account_id: account,
+  })
+  const other = await context.newPage()
+  await prepare(other)
+  for (const screen of [page, other]) {
+    await signIn(screen)
+    await screen.goto('/suscripciones')
+    await screen.getByRole('button', { name: 'Registrar pago de Netflix' }).click()
+  }
+  await save(page, 'Registrar pago')
+  await expect(page.getByText('Pago registrado')).toBeVisible()
+  await save(other, 'Registrar pago')
+  await expect(other.getByText('El pago ya estaba registrado.')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$4,751.00')
+})
+
+test('pagar una deuda baja lo que falta y el saldo', async ({ page }) => {
+  const account = await pesos()
+  await insert('debts', {
+    name: 'Celular',
+    total_amount: 6000,
+    monthly_payment: 500,
+    next_due_date: '2026-12-30',
+    account_id: account,
+  })
+  await signIn(page)
+  await page.goto('/deudas')
+  await page.getByRole('button', { name: 'Registrar pago de Celular' }).click()
+  await save(page, 'Registrar pago')
+  await expect(page.getByText('Faltan $5,500 de $6,000')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$4,500.00')
+})
+
+test('apartar dinero en un ahorro lo descuenta de la cuenta', async ({ page }) => {
+  await pesos()
+  const goal = await insert('goals', { name: 'Viaje', target_amount: 2000 })
+  await signIn(page)
+  await page.goto(`/ahorros/${goal}`)
+  await page.getByRole('button', { name: 'Apartar o retirar' }).click()
+  await page.getByRole('dialog').getByLabel('Monto').fill('800')
+  await save(page, 'Apartar')
+  await expect(page.getByText('Buen trabajo. Dinero apartado')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$4,200.00')
+})
+
+test('importar un archivo del banco y deshacerlo', async ({ page }) => {
+  await pesos()
+  await signIn(page)
+  await page.goto('/importar')
+  const csv = 'Fecha,Descripción,Monto\n2026-12-01,Café,-45.50\n2026-12-02,Depósito,1200\n'
+  await page
+    .getByLabel('Archivo CSV')
+    .setInputFiles({ name: 'banco.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await page.getByRole('button', { name: 'Importar 2', exact: true }).click()
+  await expect(page.getByText('Se importaron 2 movimientos')).toBeVisible()
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.getByText('Importación deshecha')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$5,000.00')
+})
+
+test('exportar los movimientos a CSV', async ({ page }) => {
+  const account = await pesos()
+  await insert('movements', {
+    account_id: account,
+    type: 'gasto',
+    amount: 95,
+    description: 'Café',
+    date: '2026-12-20',
+  })
+  await signIn(page)
+  await page.goto('/exportar')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: /CSV/ }).click()
+  const content = await readFile(await (await download).path(), 'utf8')
+  expect(content).toContain('Café')
+  expect(content).toContain('-95.00')
+})

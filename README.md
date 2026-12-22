@@ -23,10 +23,13 @@ npm run dev            # http://localhost:5173
 ```bash
 npm run dev        # desarrollo
 npm test           # pruebas
+npm run e2e        # recorre la app en un navegador (necesita la base de pruebas)
 npm run lint       # reglas de código
 npm run format     # da formato al código
 npm run build      # revisa tipos y compila
 ```
+
+`npm run e2e` usa una base local con datos inventados, nunca la de Supabase. Se prepara con los mismos pasos que el trabajo `base-de-datos` de [ci.yml](.github/workflows/ci.yml), que corre estos recorridos en cada PR.
 
 ## Estructura
 
@@ -39,6 +42,7 @@ src/
   lib/             fechas, dinero, errores, caché, tema, sesión
   routes/          acceso con sesión
   styles/          colores y tipografía
+e2e/               recorridos de la app en un navegador
 supabase/
   migrations/      estructura de la base de datos, en orden
   tests/           pruebas de pagos y permisos
