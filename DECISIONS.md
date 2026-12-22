@@ -134,6 +134,14 @@
 - **Decisión:** Una tarjeta puede deber más que su límite, al darla de alta y al registrar gastos. Contas muestra por cuánto se pasó.
 - **Motivo:** Antía tiene tarjetas así por los intereses. Contas anota lo que ya pasó en el banco; si no lo acepta, los saldos quedan mal.
 
+## D-020 · Pagar una compra a meses es un traspaso a la tarjeta
+
+- **Fecha:** 2026-12-22
+- **Decisión:** `debts.card_id` dice en qué tarjeta está una deuda. Su pago se guarda como traspaso de la cuenta a la tarjeta; el de una deuda aparte sigue siendo un gasto.
+- **Motivo:** La compra ya está en el saldo de la tarjeta. Como gasto se contaba dos veces y la tarjeta nunca bajaba.
+- **Pagar todo junto:** quien paga la tarjeta completa registra un solo traspaso y marca la mensualidad con "Con toda la tarjeta", que no crea otro movimiento.
+- **Sin llave foránea:** con dos llaves hacia `accounts`, la versión publicada dejaría de mostrar las deudas mientras se une el PR.
+
 ## D-021 · El logo de un servicio se busca por su nombre
 
 - **Fecha:** 2026-12-22

@@ -10,6 +10,7 @@ import { daysUntil, formatDueDate } from '../../lib/dates'
 import { formatCurrency, formatRounded } from '../../lib/format'
 import { useSettings } from '../../lib/settings/useSettings'
 import { useCurrencyRates } from '../../lib/useCurrencyRates'
+import type { Account } from '../accounts/types'
 import { useAccounts } from '../accounts/useAccounts'
 import { DebtSheet } from './components/DebtSheet'
 import { PaymentSheet } from './components/PaymentSheet'
@@ -70,7 +71,13 @@ export function DebtsPage() {
           <MissingRatesNote currencies={rates.missing} />
           <ListCard>
             {active.map((debt) => (
-              <DebtRow key={debt.id} debt={debt} onOpen={() => setSheet({ debt })} onPay={() => setPaying(debt)} />
+              <DebtRow
+                key={debt.id}
+                debt={debt}
+                card={accounts.find((account) => account.id === debt.card_id)}
+                onOpen={() => setSheet({ debt })}
+                onPay={() => setPaying(debt)}
+              />
             ))}
           </ListCard>
         </>
@@ -94,12 +101,25 @@ export function DebtsPage() {
       )}
 
       {sheet && <DebtSheet debt={sheet.debt} accounts={accounts} onClose={() => setSheet(null)} />}
-      {paying && <PaymentSheet debt={paying} onClose={() => setPaying(null)} />}
+      {paying && (
+        <PaymentSheet
+          debt={paying}
+          card={accounts.find((account) => account.id === paying.card_id)}
+          onClose={() => setPaying(null)}
+        />
+      )}
     </Page>
   )
 }
 
-function DebtRow({ debt, onOpen, onPay }: { debt: Debt; onOpen: () => void; onPay: () => void }) {
+interface DebtRowProps {
+  debt: Debt
+  card: Account | undefined
+  onOpen: () => void
+  onPay: () => void
+}
+
+function DebtRow({ debt, card, onOpen, onPay }: DebtRowProps) {
   const { settings } = useSettings()
   const currency = debt.account_currency ?? settings.currency
   const isLate = daysUntil(debt.next_due_date) < 0
@@ -113,6 +133,7 @@ function DebtRow({ debt, onOpen, onPay }: { debt: Debt; onOpen: () => void; onPa
           <span className="text-[13px] text-muted">
             {formatCurrency(debt.monthly_payment, currency)} al mes
             {debt.interest_rate ? ` · ${debt.interest_rate}% anual` : ' · sin intereses'}
+            {card && ` · en ${card.name}`}
           </span>
         </button>
         <Button variant="secondary" size="sm" aria-label={`Registrar pago de ${debt.name}`} onClick={onPay}>
