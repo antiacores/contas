@@ -15,7 +15,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       // Además del código, guarda la fuente para que la app abra igual sin conexión.
-      workbox: { globPatterns: ['**/*.{js,css,html}', '**/inter-latin-wght-normal-*.woff2'] },
+      // Lo que crea PDF y Excel queda fuera: pesa más que toda la app y se usa poco,
+      // así que se descarga hasta que se necesita.
+      workbox: {
+        globPatterns: ['**/*.{js,css,html}', '**/inter-latin-wght-normal-*.woff2'],
+        globIgnores: ['**/{pdf,excel,html2canvas,purify.es,index.es}-*.js'],
+      },
       manifest: {
         name: 'Contas',
         short_name: 'Contas',

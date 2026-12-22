@@ -60,6 +60,11 @@ export function formatShortDate(isoDate: string): string {
   return shortFormatter.format(parseISODate(isoDate))
 }
 
+// "21/12/2026": para documentos, donde el año siempre debe verse.
+export function formatNumericDate(isoDate: string): string {
+  return isoDate.split('-').reverse().join('/')
+}
+
 export function formatLongDate(isoDate: string): string {
   return longFormatter.format(parseISODate(isoDate))
 }

@@ -49,3 +49,11 @@
 - **Fecha:** 2026-12-21
 - **Decisión:** Claro, oscuro o automático se guarda en el dispositivo; claro es el inicial.
 - **Motivo:** Se aplica antes de pintar la pantalla, sin destellos, y permite usar oscuro en el celular y claro en la computadora.
+
+## D-009 · Los archivos se crean en el dispositivo
+
+- **Fecha:** 2026-12-21
+- **Decisión:** CSV, Excel (`write-excel-file`) y PDF (`jsPDF`) se generan en el navegador. Lo de Excel y PDF se descarga hasta que se usa y no se guarda para abrir sin conexión.
+- **Motivo:** Los datos financieros no pasan por ningún servicio externo y no hace falta un servidor propio. El código para PDF pesa cerca de 390 kB; cargarlo siempre haría más lenta la app.
+- **Detalles:** Cada movimiento es una fila y su monto lleva signo visto desde "Cuenta", así que un traspaso aparece como salida. El PDF usa siempre los colores claros, definidos en `pdf.ts`, y omite emojis porque su fuente no los incluye.
+- **Alternativa descartada:** imprimir la pantalla como PDF; en la app instalada en iPhone es poco confiable.
