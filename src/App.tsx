@@ -39,6 +39,7 @@ const CategoriesPage = lazy(() =>
 )
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const ExportPage = lazy(() => import('./features/exports/ExportPage').then((m) => ({ default: m.ExportPage })))
+const ImportPage = lazy(() => import('./features/imports/ImportPage').then((m) => ({ default: m.ImportPage })))
 const MorePage = lazy(() => import('./features/more/MorePage').then((m) => ({ default: m.MorePage })))
 
 function App() {
@@ -70,6 +71,7 @@ function App() {
                       <Route path="/categorias" element={<CategoriesPage />} />
                       <Route path="/configuracion" element={<SettingsPage />} />
                       <Route path="/exportar" element={<ExportPage />} />
+                      <Route path="/importar" element={<ImportPage />} />
                       <Route path="/mas" element={<MorePage />} />
                     </Route>
 

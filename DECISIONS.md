@@ -57,3 +57,11 @@
 - **Motivo:** Los datos financieros no pasan por ningún servicio externo y no hace falta un servidor propio. El código para PDF pesa cerca de 390 kB; cargarlo siempre haría más lenta la app.
 - **Detalles:** Cada movimiento es una fila y su monto lleva signo visto desde "Cuenta", así que un traspaso aparece como salida. El PDF usa siempre los colores claros, definidos en `pdf.ts`, y omite emojis porque su fuente no los incluye.
 - **Alternativa descartada:** imprimir la pantalla como PDF; en la app instalada en iPhone es poco confiable.
+
+## D-010 · Importar siempre pasa por una revisión
+
+- **Fecha:** 2026-12-21
+- **Decisión:** El archivo se lee en el dispositivo y nada se guarda hasta que la persona ve los movimientos, los posibles repetidos y el saldo final de cada cuenta. Se guarda todo o nada, y al terminar se puede deshacer.
+- **Repetidos:** Es repetido lo que tiene la misma cuenta, fecha y monto que algo ya registrado, sin mirar la descripción: lo que una persona anota como "Café", el banco lo llama de otra forma. Se cuentan, así que dos cafés iguales el mismo día no se confunden si solo uno estaba registrado.
+- **Lo que no hace:** no crea cuentas ni categorías, para no llenar la app de nombres del banco. Pregunta a qué cuenta corresponde cada nombre y deja sin categoría lo que no reconoce.
+- **Alternativa descartada:** leer también Excel; obliga a otra librería y cualquier hoja se puede guardar como CSV.

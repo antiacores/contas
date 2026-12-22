@@ -1,30 +1,18 @@
 import { supabase } from '../supabase'
 import { DEFAULT_SETTINGS, type UserSettings, type UserSettingsInput } from './types'
 
-export async function fetchOrCreateSettings(): Promise<UserSettings> {
-  const { data, error } = await supabase.from('user_settings').select('*').maybeSingle()
+export async function fetchSettings(userId: string): Promise<UserSettings> {
+  const { data, error } = await supabase.from('user_settings').select('*').eq('user_id', userId).maybeSingle()
   if (error) throw error
-  if (data) return data as UserSettings
-
-  // Primera vez que este usuario entra a Configuración: crea su fila con defaults.
-  const { data: created, error: insertError } = await supabase
-    .from('user_settings')
-    .insert(DEFAULT_SETTINGS)
-    .select()
-    .single()
-
-  if (insertError) throw insertError
-  return created as UserSettings
+  return (data as UserSettings | null) ?? { ...DEFAULT_SETTINGS, user_id: userId, updated_at: '' }
 }
 
-export async function updateSettings(input: Partial<UserSettingsInput>): Promise<UserSettings> {
-  const { data: userData, error: userError } = await supabase.auth.getUser()
-  if (userError || !userData.user) throw new Error('No hay sesión activa.')
-
+// La fila se crea la primera vez que se cambia algo. En esta tabla user_id no se
+// llena solo, así que siempre se envía.
+export async function saveSettings(userId: string, input: Partial<UserSettingsInput>): Promise<UserSettings> {
   const { data, error } = await supabase
     .from('user_settings')
-    .update(input)
-    .eq('user_id', userData.user.id)
+    .upsert({ ...input, user_id: userId, updated_at: new Date().toISOString() })
     .select()
     .single()
 

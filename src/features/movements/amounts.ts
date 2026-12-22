@@ -1,3 +1,4 @@
+import { normalizeText } from '../../lib/text'
 import type { Movement } from './types'
 
 // Monto con su signo, visto desde una cuenta. Sin cuenta, una transferencia es
@@ -42,21 +43,13 @@ export function cashFlow(movements: Movement[], convert: Convert): CashFlow {
   return { income, expenses, net: income - expenses }
 }
 
-function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-}
-
 // Busca en descripción, categoría, cuenta y monto, sin importar acentos ni mayúsculas.
 // Compara con el inicio de cada palabra: "cena" no debe encontrar "quincena".
 export function searchMovements(movements: Movement[], text: string): Movement[] {
-  const words = normalize(text).split(/\s+/).filter(Boolean)
+  const words = normalizeText(text).split(' ').filter(Boolean)
   return movements.filter((movement) => {
-    const haystack = normalize(
+    const haystack = normalizeText(
       [
-        '', // deja un espacio al inicio para que la primera palabra también cuente
         movementTitle(movement),
         movement.category_name,
         movement.account_name,
@@ -64,7 +57,7 @@ export function searchMovements(movements: Movement[], text: string): Movement[]
         movement.amount.toFixed(2),
       ].join(' '),
     )
-    return words.every((word) => haystack.includes(` ${word.replace(/^\$|,/g, '')}`))
+    return words.every((word) => ` ${haystack}`.includes(` ${word.replace(/^\$|,/g, '')}`))
   })
 }
 
