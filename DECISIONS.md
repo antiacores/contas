@@ -119,3 +119,11 @@
 - **Decisión:** `payment_day` guarda el día del mes en que toca pagar una suscripción o deuda. Solo se usa cuando la próxima fecha es fin de mes; en los demás casos manda la fecha.
 - **Motivo:** Un pago del 31 cae el 28 en febrero. Con la fecha sola no se sabe que era del 31, y los siguientes se quedaban en 28.
 - **Alternativa descartada:** tratar todo fin de mes como "último día"; movería al 31 los pagos que de verdad son del 28 o del 30.
+
+## D-018 · Las fotos de comprobantes viven en Storage de Supabase
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Cada foto va a un espacio privado, en la carpeta de su dueño, y el movimiento guarda solo la ruta. Para verla se pide un enlace que caduca en una hora.
+- **Antes de subirla:** el teléfono la reduce a 1600 px y la convierte a JPEG. Pesa menos y pierde los datos de la cámara, como la ubicación.
+- **Límite:** si se borra una cuenta completa, las fotos de sus movimientos se quedan guardadas, sin nada que las muestre.
+- **Alternativa descartada:** guardar la foto dentro de la base; la haría crecer rápido y volvería lenta la lista de movimientos.

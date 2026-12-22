@@ -17,6 +17,7 @@ function movement(data: Partial<Movement>): Movement {
     transfer_amount: null,
     note: null,
     tags: [],
+    receipt_path: null,
     date: '2026-12-21',
     created_at: '',
     account_currency: 'MXN',

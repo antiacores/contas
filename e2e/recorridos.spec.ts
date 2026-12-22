@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import { ANA, BETO, expect, insert, prepare, signIn, test } from './app.ts'
+import { ANA, API_URL, BETO, expect, insert, prepare, signIn, test } from './app.ts'
 
 const pesos = (extra = {}) => insert('accounts', { name: 'Nómina', type: 'nomina', initial_balance: 5000, ...extra })
 
@@ -73,7 +73,7 @@ test('una etiqueta se guarda, se vuelve a ver y se puede buscar', async ({ page 
   const dialog = page.getByRole('dialog')
   await dialog.locator('input[inputmode=decimal]').fill('300')
   await dialog.getByLabel('Descripción').fill('Cena')
-  await dialog.getByRole('button', { name: 'Agregar nota o etiquetas' }).click()
+  await dialog.getByRole('button', { name: 'Agregar nota, etiquetas o foto' }).click()
   await dialog.getByLabel('Nota').fill('Ana me debe la mitad')
   await dialog.getByLabel('Etiquetas').fill('Viaje, #oaxaca')
   await save(page, 'Guardar')
@@ -88,6 +88,55 @@ test('una etiqueta se guarda, se vuelve a ver y se puede buscar', async ({ page 
   await save(page, 'Guardar')
   await expect(page.getByText('#viaje')).toHaveCount(0)
   await expect(page.getByText('#oaxaca')).toBeVisible()
+})
+
+test('la foto del comprobante se guarda, se vuelve a ver y se quita', async ({ page }) => {
+  // Storage no existe en la base de pruebas: aquí se guardan las fotos en memoria.
+  const photos = new Map<string, Buffer>()
+  await page.route(`${API_URL}/storage/v1/object/**`, async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname.replace('/storage/v1/object/', '')
+    if (request.method() === 'DELETE') {
+      for (const name of request.postDataJSON().prefixes) photos.delete(`comprobantes/${name}`)
+      return route.fulfill({ json: [] })
+    }
+    if (request.method() === 'GET') {
+      const photo = photos.get(path.replace('sign/', ''))
+      return photo ? route.fulfill({ body: photo, contentType: 'image/jpeg' }) : route.fulfill({ status: 404 })
+    }
+    if (path.startsWith('sign/')) return route.fulfill({ json: { signedURL: `/object/${path}?token=x` } })
+    const body = request.postDataBuffer()!
+    photos.set(path, body.subarray(body.indexOf(Buffer.from([0xff, 0xd8, 0xff]))))
+    return route.fulfill({ json: { Id: '1', Key: path } })
+  })
+
+  await pesos()
+  await signIn(page)
+  await page.goto('/')
+  const photo = await page.screenshot()
+  await page.getByRole('button', { name: 'Nuevo movimiento' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('input[inputmode=decimal]').fill('300')
+  await dialog.getByLabel('Descripción').fill('Cena')
+  await dialog.getByRole('button', { name: 'Agregar nota, etiquetas o foto' }).click()
+  await dialog
+    .getByLabel('Foto del comprobante')
+    .setInputFiles({ name: 'ticket.png', mimeType: 'image/png', buffer: photo })
+  await expect(dialog.getByAltText('Comprobante', { exact: true })).toBeVisible()
+  await save(page, 'Guardar')
+  await expect(page.getByText('Gasto guardado')).toBeVisible()
+  expect([...photos.keys()][0]).toMatch(new RegExp(`^comprobantes/${ANA}/`))
+
+  await page.goto('/movimientos')
+  await page.getByText('Cena').click()
+  const saved = dialog.getByAltText('Ver comprobante')
+  await expect(saved).toHaveJSProperty('complete', true)
+  await expect(saved).not.toHaveJSProperty('naturalWidth', 0)
+  await dialog.getByRole('button', { name: 'Quitar foto' }).click()
+  await save(page, 'Guardar')
+  await expect.poll(() => photos.size).toBe(0)
+  await page.getByText('Cena').click()
+  await expect(dialog.getByRole('button', { name: 'Agregar nota, etiquetas o foto' })).toBeVisible()
 })
 
 test('un traspaso entre monedas mueve cada saldo en la suya', async ({ page }) => {
