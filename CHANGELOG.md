@@ -2,6 +2,14 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.11.0 · 2026-12-21
+
+### Nuevo
+
+- Importar movimientos desde un CSV de tu banco o de un respaldo de Contas.
+- Antes de guardar se ve qué se importará, qué parece repetido, qué filas no se pudieron leer y cómo quedarán tus saldos.
+- Una importación se puede deshacer completa al terminar.
+
 ## 0.10.0 · 2026-12-21
 
 ### Nuevo

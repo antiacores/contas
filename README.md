@@ -1,6 +1,6 @@
 # Contas
 
-Tus finanzas, en orden. App web instalable (PWA) de finanzas personales: cuentas, movimientos, presupuestos, ahorros, suscripciones, deudas, estadísticas y exportación a PDF, Excel o CSV.
+Tus finanzas, en orden. App web instalable (PWA) de finanzas personales: cuentas, movimientos, presupuestos, ahorros, suscripciones, deudas, estadísticas y exportación a PDF, Excel o CSV, e importación desde CSV.
 
 ## Empezar
 

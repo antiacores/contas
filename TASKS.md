@@ -8,11 +8,11 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Suscripciones y deudas (adelantadas de la versión 1.1)
 - [x] Rediseño completo, registro rápido, modo oscuro, pruebas y CI (0.9.0)
 - [x] Fase 9: exportar a CSV, Excel y PDF (0.10.0)
+- [x] Importar movimientos desde CSV (0.11.0)
 
 ## Fase 10 · Versión 1.0
 
 - [ ] Guardar el esquema de Supabase en el repositorio como migraciones (hoy solo existe en Supabase)
-- [ ] Importar movimientos desde CSV
 - [ ] Pruebas de los flujos principales en un navegador
 
 ## Necesitan cambios en la base de datos
