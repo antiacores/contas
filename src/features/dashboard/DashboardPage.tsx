@@ -1,166 +1,229 @@
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Wallet, TrendingUp, Scale, PiggyBank, Repeat, HandCoins, type LucideIcon } from 'lucide-react'
-import { SummaryCard } from './components/SummaryCard'
-import { RecentMovementsCard } from './components/RecentMovementsCard'
-import { useAccounts } from '../accounts/useAccounts'
-import { useMovements } from '../movements/useMovements'
-import { DEFAULT_FILTERS } from '../movements/types'
-import { useStatistics } from '../statistics/useStatistics'
-import { CategoryBreakdownChart } from '../statistics/components/CategoryBreakdownChart'
-import { MonthlyTrendChart } from '../statistics/components/MonthlyTrendChart'
-import { NetWorthTrendChart } from '../statistics/components/NetWorthTrendChart'
-import { PeriodSelector } from '../budgets/components/PeriodSelector'
-import { currentPeriod, type BudgetPeriod } from '../budgets/types'
+import { Avatar } from '../../components/Avatar'
+import { Card, ListCard, RowLink, Section } from '../../components/ui/layout'
+import { ErrorNote, ListSkeleton, MissingRatesNote, Skeleton } from '../../components/ui/states'
+import { daysUntil, formatDueDate, MONTH_NAMES } from '../../lib/dates'
+import { formatCurrency, formatRounded } from '../../lib/format'
+import { useAuth } from '../../lib/auth/useAuth'
 import { useSettings } from '../../lib/settings/useSettings'
 import { useCurrencyRates } from '../../lib/useCurrencyRates'
-
-function startOfMonth(): string {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-}
-
-interface QuickAccessItem {
-  to: string
-  label: string
-  icon: LucideIcon
-  color: string
-}
-
-// Con la barra de abajo reducida a 4 destinos + el botón "+", Ahorros,
-// Suscripciones y Deudas ya no viven en la navegación permanente — su acceso
-// directo vive aquí, como cards, no como simples links de texto.
-const QUICK_ACCESS: QuickAccessItem[] = [
-  { to: '/ahorros', label: 'Ahorros', icon: PiggyBank, color: '#6F8E72' },
-  { to: '/suscripciones', label: 'Suscripciones', icon: Repeat, color: '#8A9AA5' },
-  { to: '/deudas', label: 'Deudas', icon: HandCoins, color: '#A7645C' },
-]
+import { useAccounts } from '../accounts/useAccounts'
+import { BudgetRow } from '../budgets/components/BudgetRow'
+import { getPeriodRange } from '../budgets/dateRange'
+import { currentPeriod } from '../budgets/types'
+import { useBudgets } from '../budgets/useBudgets'
+import { useDebts } from '../debts/useDebts'
+import { GoalCard } from '../goals/components/GoalCard'
+import { useGoals } from '../goals/useGoals'
+import { cashFlow, type CashFlow } from '../movements/amounts'
+import { MovementRow } from '../movements/components/MovementRow'
+import { useMovements } from '../movements/useMovements'
+import { upcomingPayments } from '../payments/upcoming'
+import { useSubscriptions } from '../subscriptions/useSubscriptions'
+import { FirstSteps } from './components/FirstSteps'
+import { calculateNetWorth, type NetWorth } from './netWorth'
 
 export function DashboardPage() {
-  const { settings } = useSettings()
-  const { accounts, loading: accountsLoading } = useAccounts()
-  const { movements: recentMovements, loading: recentLoading } = useMovements(DEFAULT_FILTERS, 5)
-  const { movements: monthMovements, loading: monthLoading } = useMovements({
-    ...DEFAULT_FILTERS,
-    dateFrom: startOfMonth(),
-  })
+  const { user } = useAuth()
+  const { settings, loading: settingsLoading } = useSettings()
+  const period = currentPeriod()
+  const { start, end } = getPeriodRange(period)
 
-  // Si tienes cuentas en más de una moneda, convertimos todo a tu moneda
-  // principal (con el tipo de cambio del día) antes de sumar los totales —
-  // cada cuenta individual se sigue mostrando en la suya propia.
-  const currenciesInUse = [
-    ...accounts.map((a) => a.currency),
-    ...monthMovements.map((m) => m.account_currency ?? settings.currency),
-  ]
-  const { convert } = useCurrencyRates(currenciesInUse, settings.currency)
+  const accounts = useAccounts()
+  const goals = useGoals()
+  const recent = useMovements({ limit: 5 })
+  const month = useMovements({ dateFrom: start, dateTo: end })
+  const budgets = useBudgets(period)
+  const subscriptions = useSubscriptions()
+  const debts = useDebts()
 
-  const [categoryPeriod, setCategoryPeriod] = useState<BudgetPeriod>(currentPeriod())
-  const { categoryBreakdown, monthlyTotals, netWorthHistory, loading: statsLoading } =
-    useStatistics(categoryPeriod)
+  const rates = useCurrencyRates(
+    accounts.accounts.map((account) => account.currency),
+    settings.currency,
+  )
 
-  // Saldo: dinero líquido disponible (excluye tarjetas de crédito, que son deuda).
-  // Patrimonio: suma de TODAS las cuentas — si una cuenta de crédito tiene saldo
-  // negativo (deuda), ya resta sola gracias a cómo se calcula accounts_with_balance.
-  const saldo =
-    accounts.length === 0
-      ? null
-      : accounts
-          .filter((a) => a.type !== 'credito')
-          .reduce((sum, a) => sum + convert(a.current_balance, a.currency), 0)
-
-  const patrimonio =
-    accounts.length === 0
-      ? null
-      : accounts.reduce((sum, a) => sum + convert(a.current_balance, a.currency), 0)
-
-  const balanceMensual =
-    monthMovements.length === 0
-      ? null
-      : monthMovements.reduce((sum, m) => {
-          const amount = convert(m.amount, m.account_currency ?? settings.currency)
-          if (m.type === 'ingreso') return sum + amount
-          if (m.type === 'gasto') return sum - amount
-          return sum // transferencias y ajustes no cuentan como flujo del mes
-        }, 0)
+  const name: string = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? ''
+  const totalsLoading = accounts.loading || goals.loading || settingsLoading || rates.loading
+  const payments = upcomingPayments(subscriptions.subscriptions, debts.debts).slice(0, 4)
+  // Primero los presupuestos más apretados: son los que necesitan atención.
+  const tightest = [...budgets.budgets].sort((a, b) => b.spent / b.target - a.spent / a.target).slice(0, 3)
+  const error = accounts.error ?? recent.error ?? month.error
 
   return (
-    <div className="flex flex-col gap-4 px-4 pb-12 pt-6 sm:px-6 lg:px-10">
-      {/* Las 4 cards "de un vistazo": 2x2 en móvil, una sola fila en laptop. */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <SummaryCard
-          label="Saldo"
-          value={accountsLoading ? null : saldo}
-          emptyMessage="Añade una cuenta para ver tu saldo."
-          icon={<Wallet size={18} strokeWidth={2} className="text-stone" />}
-        />
-        <SummaryCard
-          label="Patrimonio"
-          value={accountsLoading ? null : patrimonio}
-          emptyMessage="Aún no hay patrimonio que mostrar."
-          icon={<TrendingUp size={18} strokeWidth={2} className="text-stone" />}
-        />
-        <SummaryCard
-          label="Balance mensual"
-          value={monthLoading ? null : balanceMensual}
-          emptyMessage="Registra movimientos para ver tu balance."
-          icon={<Scale size={18} strokeWidth={2} className="text-stone" />}
-        />
-        <RecentMovementsCard movements={recentMovements} loading={recentLoading} compact />
+    <div className="mx-auto w-full max-w-5xl px-5 pb-10 sm:px-8">
+      <header className="flex min-h-20 items-center justify-between gap-3 pt-3 pb-3 md:pt-8">
+        <h1 className="truncate text-2xl font-semibold tracking-tight">
+          {name ? `Hola, ${name.split(' ')[0]}` : 'Inicio'}
+        </h1>
+        <Link to="/configuracion" aria-label="Configuración" className="rounded-full md:hidden">
+          <Avatar />
+        </Link>
+      </header>
+
+      {error && <ErrorNote message={error} />}
+
+      {!accounts.loading && !accounts.error && accounts.accounts.length === 0 ? (
+        <FirstSteps />
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr] lg:gap-8">
+          <div className="flex min-w-0 flex-col gap-6">
+            {totalsLoading ? (
+              <Skeleton className="h-44" />
+            ) : (
+              !accounts.error && (
+                <NetWorthCard
+                  netWorth={calculateNetWorth(accounts.accounts, goals.goals, rates.convert)}
+                  currency={settings.currency}
+                />
+              )
+            )}
+            <MissingRatesNote currencies={rates.missing} />
+
+            {month.loading || rates.loading ? (
+              <Skeleton className="h-32" />
+            ) : (
+              !month.error && (
+                <MonthCard
+                  title={MONTH_NAMES[period.month!]}
+                  flow={cashFlow(month.movements, rates.convert)}
+                  currency={settings.currency}
+                />
+              )
+            )}
+
+            <Section title="Últimos movimientos" link={{ to: '/movimientos', label: 'Ver todos' }}>
+              {recent.loading ? (
+                <ListSkeleton />
+              ) : recent.movements.length === 0 ? (
+                <Hint>No hay movimientos. Toca el botón + para registrar el primero.</Hint>
+              ) : (
+                <ListCard>
+                  {recent.movements.map((movement) => (
+                    <li key={movement.id}>
+                      <MovementRow movement={movement} showDate />
+                    </li>
+                  ))}
+                </ListCard>
+              )}
+            </Section>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-6">
+            {payments.length > 0 && (
+              <Section title="Próximos pagos">
+                <ListCard>
+                  {payments.map((payment) => (
+                    <li key={payment.id}>
+                      <RowLink
+                        to={payment.to}
+                        title={payment.name}
+                        subtitle={
+                          <span className={daysUntil(payment.date) < 0 ? 'text-error-ink' : ''}>
+                            {formatDueDate(payment.date)}
+                          </span>
+                        }
+                        value={formatCurrency(payment.amount, payment.currency ?? settings.currency)}
+                      />
+                    </li>
+                  ))}
+                </ListCard>
+              </Section>
+            )}
+
+            {!budgets.loading && (
+              <Section title="Presupuestos" link={{ to: '/presupuestos', label: 'Ver todos' }}>
+                {tightest.length === 0 ? (
+                  <Hint>Decide cuánto quieres gastar al mes y te diremos cuánto te queda.</Hint>
+                ) : (
+                  <ListCard>
+                    {tightest.map((budget) => (
+                      <li key={budget.id}>
+                        <Link to="/presupuestos" className="block transition-colors hover:bg-sunken">
+                          <BudgetRow budget={budget} />
+                        </Link>
+                      </li>
+                    ))}
+                  </ListCard>
+                )}
+              </Section>
+            )}
+
+            {!goals.loading && (
+              <Section title="Ahorros" link={{ to: '/ahorros', label: 'Ver todos' }}>
+                {goals.goals.length === 0 ? (
+                  <Hint>No tienes metas todavía.</Hint>
+                ) : (
+                  <ListCard>
+                    {goals.goals.slice(0, 3).map((goal) => (
+                      <li key={goal.id}>
+                        <GoalCard goal={goal} />
+                      </li>
+                    ))}
+                  </ListCard>
+                )}
+              </Section>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Hint({ children }: { children: ReactNode }) {
+  return <Card className="px-5 py-6 text-center text-sm text-muted">{children}</Card>
+}
+
+function NetWorthCard({ netWorth, currency }: { netWorth: NetWorth; currency: string }) {
+  const parts = [
+    { label: 'Disponible', value: netWorth.available },
+    { label: 'Ahorros', value: netWorth.saved },
+    { label: 'Debes en tarjetas', value: netWorth.owed },
+  ].filter((part) => part.value !== 0)
+
+  return (
+    <Card className="flex flex-col gap-5 p-5 sm:p-6">
+      <div>
+        <h2 className="text-sm text-muted">Patrimonio</h2>
+        <p className="tabular text-[40px] leading-tight font-semibold tracking-tight">
+          {formatRounded(netWorth.total, currency)}
+        </p>
       </div>
+      {parts.length > 0 && (
+        <dl className="flex flex-wrap gap-x-6 gap-y-3 border-t border-line pt-4">
+          {parts.map((part) => (
+            <Figure key={part.label} label={part.label} value={formatRounded(part.value, currency)} />
+          ))}
+        </dl>
+      )}
+    </Card>
+  )
+}
 
-      {/* Accesos rápidos: Ahorros, Suscripciones y Deudas ya no están en el
-          menú permanente — viven aquí como cards. */}
-      <div className="grid grid-cols-3 gap-3">
-        {QUICK_ACCESS.map((item) => {
-          const Icon = item.icon
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="flex flex-col items-center gap-2 rounded-card border border-bone bg-ivory px-3 py-4 text-center hover:bg-bone/40"
-            >
-              <span
-                className="flex h-10 w-10 items-center justify-center rounded-full"
-                style={{ backgroundColor: `${item.color}26` }}
-              >
-                <Icon size={18} strokeWidth={2} style={{ color: item.color }} />
-              </span>
-              <span className="text-sm font-medium text-charcoal">{item.label}</span>
-            </Link>
-          )
-        })}
-      </div>
+function MonthCard({ title, flow, currency }: { title: string; flow: CashFlow; currency: string }) {
+  return (
+    <Section title={title} link={{ to: '/estadisticas', label: 'Estadísticas' }}>
+      <Card className="p-5 sm:p-6">
+        <dl className="flex flex-wrap justify-between gap-x-6 gap-y-3">
+          <Figure label="Ingresos" value={formatRounded(flow.income, currency)} />
+          <Figure label="Gastos" value={formatRounded(flow.expenses, currency)} />
+          <Figure
+            label={flow.net < 0 ? 'Gastaste de más' : 'Te queda'}
+            value={formatRounded(Math.abs(flow.net), currency)}
+            tone={flow.net < 0 ? 'text-error-ink' : 'text-success-ink'}
+          />
+        </dl>
+      </Card>
+    </Section>
+  )
+}
 
-      {/* Gráficas — gastos por categoría e ingresos/gastos lado a lado en laptop. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="flex flex-col gap-3 rounded-card border border-bone bg-ivory p-6">
-          <h2 className="text-sm font-medium text-taupe">Gastos por categoría</h2>
-          <PeriodSelector period={categoryPeriod} onChange={setCategoryPeriod} />
-          {statsLoading ? (
-            <p className="py-16 text-center text-sm text-stone">Cargando…</p>
-          ) : (
-            <CategoryBreakdownChart data={categoryBreakdown} />
-          )}
-        </section>
-
-        <section className="flex flex-col gap-3 rounded-card border border-bone bg-ivory p-6">
-          <h2 className="text-sm font-medium text-taupe">Ingresos vs. gastos (últimos 6 meses)</h2>
-          {statsLoading ? (
-            <p className="py-16 text-center text-sm text-stone">Cargando…</p>
-          ) : (
-            <MonthlyTrendChart data={monthlyTotals} />
-          )}
-        </section>
-      </div>
-
-      <section className="flex flex-col gap-3 rounded-card border border-bone bg-ivory p-6">
-        <h2 className="text-sm font-medium text-taupe">Tendencia de patrimonio (últimos 6 meses)</h2>
-        {statsLoading ? (
-          <p className="py-16 text-center text-sm text-stone">Cargando…</p>
-        ) : (
-          <NetWorthTrendChart data={netWorthHistory} />
-        )}
-      </section>
+function Figure({ label, value, tone = '' }: { label: string; value: string; tone?: string }) {
+  return (
+    <div>
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className={`tabular font-semibold ${tone}`}>{value}</dd>
     </div>
   )
 }

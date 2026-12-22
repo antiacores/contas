@@ -3,11 +3,11 @@ export interface Bank {
   name: string
   initials: string
   color: string
-  domain: string | null // dominio del banco, usado para pedir su logo a Clearbit
+  domain: string | null // dominio del banco, usado para pedir su logo a logo.dev
 }
 
 // Catálogo de bancos comunes en México. `domain` se usa para pedir el logo real
-// a logo.clearbit.com (servicio público y gratuito de logos por dominio) —
+// a logo.dev —
 // `initials`/`color` quedan como respaldo si el logo no carga.
 export const BANKS: Bank[] = [
   { id: 'bbva', name: 'BBVA', initials: 'BB', color: '#1464A5', domain: 'bbva.mx' },
