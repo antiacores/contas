@@ -194,6 +194,13 @@
     0 4px 14px var(--glass-shadow);
 }
 
+/* Icono de una categoría. El color lo elige la persona (--category); se mezcla con el del
+   texto para que el icono se distinga en claro y en oscuro. */
+@utility category-tint {
+  background: color-mix(in srgb, var(--category, var(--color-muted)) 18%, var(--color-surface));
+  color: color-mix(in srgb, var(--category, var(--color-muted)) 60%, var(--color-ink));
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .glass,
   .glass-card {
