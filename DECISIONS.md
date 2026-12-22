@@ -96,3 +96,11 @@
 - **Límite:** Safari no permite a una página doblar la imagen de atrás como el vidrio de iOS. Se imita con desenfoque, brillo en el filo y sombra.
 - **Cifras:** corren desde cero solo la primera vez; después, únicamente si el dinero cambió. Ver el patrimonio sigue tomando menos de un segundo.
 - **Alternativa descartada:** Motion (antes Framer Motion); pesa más de lo que aporta para estos efectos.
+
+## D-015 · Las etiquetas son texto dentro del movimiento
+
+- **Fecha:** 2026-12-21
+- **Decisión:** `movements.tags` guarda una lista de palabras, en minúsculas. No hay tabla ni pantalla de etiquetas.
+- **Motivo:** Se crean al escribirlas, sin nada que administrar. Para ordenar los gastos ya están las categorías; las etiquetas sirven para encontrar cosas que las cruzan, como un viaje.
+- **Al registrar:** nota y etiquetas empiezan escondidas, para que un gasto siga tomando menos de 5 segundos.
+- **Alternativa descartada:** una tabla de etiquetas; permitiría cambiarles el nombre de una vez, pero pide otra pantalla y más consultas.

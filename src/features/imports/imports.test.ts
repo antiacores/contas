@@ -117,7 +117,13 @@ describe('importar', () => {
   })
 
   it('lo que Contas exporta se puede volver a importar igual', () => {
-    const base = { account_id: 'bbva', account_name: 'Nómina BBVA', account_currency: 'MXN', date: '2026-12-01' }
+    const base = {
+      account_id: 'bbva',
+      account_name: 'Nómina BBVA',
+      account_currency: 'MXN',
+      tags: [],
+      date: '2026-12-01',
+    }
     const movements = [
       {
         ...base,
@@ -126,6 +132,8 @@ describe('importar', () => {
         description: 'Café, "rico"',
         category_id: 'rest',
         category_name: 'Restaurantes',
+        note: '-10% de descuento',
+        tags: ['viaje', 'regalo'],
       },
       { ...base, type: 'ajuste', amount: -5, description: '=1' },
       {
@@ -150,16 +158,20 @@ describe('importar', () => {
     const csv = buildCsv(buildExportRows(movements, 'MXN'))
 
     expect(plan(csv).ready.toReversed()).toEqual(
-      movements.map(({ type, amount, transfer_amount, description, date, category_id, transfer_account_id }) => ({
-        type,
-        amount,
-        description,
-        date,
-        account_id: 'bbva',
-        category_id: category_id ?? null,
-        transfer_account_id: transfer_account_id ?? null,
-        transfer_amount: transfer_amount ?? null,
-      })),
+      movements.map(
+        ({ type, amount, transfer_amount, note, tags, description, date, category_id, transfer_account_id }) => ({
+          type,
+          amount,
+          description,
+          note: note ?? null,
+          tags,
+          date,
+          account_id: 'bbva',
+          category_id: category_id ?? null,
+          transfer_account_id: transfer_account_id ?? null,
+          transfer_amount: transfer_amount ?? null,
+        }),
+      ),
     )
     expect(plan(csv, movements).repeated).toHaveLength(5)
   })

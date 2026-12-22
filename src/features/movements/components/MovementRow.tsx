@@ -34,6 +34,7 @@ export function MovementRow({ movement, accountId, showDate = false }: MovementR
     showDate && formatDayHeading(movement.date),
     movement.category_name !== title && movement.category_name,
     isTransfer ? `${movement.account_name} → ${movement.transfer_account_name}` : movement.account_name,
+    ...movement.tags.map((tag) => `#${tag}`),
   ].filter(Boolean)
 
   // Solo el ingreso lleva color y signo "+". Si cada gasto fuera rojo, la lista

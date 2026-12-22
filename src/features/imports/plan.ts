@@ -2,6 +2,7 @@ import { normalizeText } from '../../lib/text'
 import type { Account } from '../accounts/types'
 import type { Category } from '../categories/types'
 import { receivedAmount } from '../movements/amounts'
+import { parseTags } from '../movements/tags'
 import type { Movement, MovementInput, MovementType } from '../movements/types'
 import type { Columns, Table } from './columns'
 import { detectDateOrder, parseDate, parseSignedAmount } from './values'
@@ -73,6 +74,8 @@ export function buildPlan(
   const plan: ImportPlan = { ready: [], repeated: [], issues: [], unknownAccounts: [], unknownCategories: [] }
 
   const cell = (row: string[], index: number | undefined) => (index === undefined ? '' : (row[index] ?? ''))
+  // Al exportar se agrega un apóstrofo a los textos que parecen fórmula.
+  const text = (row: string[], index: number | undefined) => cell(row, index).replace(/^'(?=[=+\-@])/, '')
   const dateOrder = detectDateOrder(table.rows.map((row) => cell(row, columns.date)))
 
   function findAccount(name: string): Account {
@@ -141,8 +144,9 @@ export function buildPlan(
       transfer_account_id: transferAccountId,
       transfer_amount: transferAmount,
       category_id: categoryId,
-      // Al exportar se agrega un apóstrofo a los textos que parecen fórmula.
-      description: cell(row, columns.description).replace(/^'(?=[=+\-@])/, '') || null,
+      description: text(row, columns.description) || null,
+      note: text(row, columns.note) || null,
+      tags: parseTags(text(row, columns.tags)),
       date,
     }
   }
