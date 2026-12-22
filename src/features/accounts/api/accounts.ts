@@ -5,18 +5,14 @@ import type { Account, AccountInput } from '../types'
 // Los CRUD (insert/update/delete) siguen operando sobre la TABLA base `accounts`,
 // porque una vista con agregación no se puede escribir directamente.
 
-// La vista se creó antes que el límite de crédito y no lo incluye: se lee aparte.
-// Sin esto, editar una tarjeta borraba su límite.
 export async function listAccounts(): Promise<Account[]> {
-  const [balances, limits] = await Promise.all([
-    supabase.from('accounts_with_balance').select('*').order('position', { ascending: true }),
-    supabase.from('accounts').select('id, credit_limit'),
-  ])
+  const { data, error } = await supabase
+    .from('accounts_with_balance')
+    .select('*')
+    .order('position', { ascending: true })
 
-  if (balances.error) throw balances.error
-  if (limits.error) throw limits.error
-  const limitById = new Map(limits.data.map((row) => [row.id, row.credit_limit]))
-  return balances.data.map((row) => ({ ...row, credit_limit: limitById.get(row.id) ?? null })) as Account[]
+  if (error) throw error
+  return data as Account[]
 }
 
 export async function createAccount(input: AccountInput): Promise<void> {
