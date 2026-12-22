@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Gauge, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { CountUp } from '../../components/ui/CountUp'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { Card, ListCard, Page, Progress } from '../../components/ui/layout'
@@ -69,7 +70,7 @@ export function BudgetsPage() {
             <div>
               <p className="text-sm text-muted">{spent > target ? 'Te pasaste' : 'Te quedan'}</p>
               <p className="tabular text-3xl font-semibold tracking-tight">
-                {formatRounded(Math.abs(target - spent), settings.currency)}
+                <CountUp id="presupuestos" value={Math.abs(target - spent)} currency={settings.currency} />
               </p>
             </div>
             <Progress

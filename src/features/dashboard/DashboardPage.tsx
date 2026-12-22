@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
+import { CountUp } from '../../components/ui/CountUp'
 import { Card, ListCard, RowLink, Section } from '../../components/ui/layout'
 import { ErrorNote, ListSkeleton, MissingRatesNote, Skeleton } from '../../components/ui/states'
 import { daysUntil, formatDueDate, MONTH_NAMES } from '../../lib/dates'
@@ -67,7 +68,7 @@ export function DashboardPage() {
         <FirstSteps />
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr] lg:gap-8">
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className="rise flex min-w-0 flex-col gap-6">
             {totalsLoading ? (
               <Skeleton className="h-44" />
             ) : (
@@ -109,7 +110,7 @@ export function DashboardPage() {
             </Section>
           </div>
 
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className="rise flex min-w-0 flex-col gap-6">
             {payments.length > 0 && (
               <Section title="Próximos pagos">
                 <ListCard>
@@ -187,7 +188,7 @@ function NetWorthCard({ netWorth, currency }: { netWorth: NetWorth; currency: st
       <div>
         <h2 className="text-sm text-muted">Patrimonio</h2>
         <p className="tabular text-[40px] leading-tight font-semibold tracking-tight">
-          {formatRounded(netWorth.total, currency)}
+          <CountUp id="patrimonio" value={netWorth.total} currency={currency} />
         </p>
       </div>
       {parts.length > 0 && (

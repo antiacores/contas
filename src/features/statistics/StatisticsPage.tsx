@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChartNoAxesColumn } from 'lucide-react'
+import { CountUp } from '../../components/ui/CountUp'
 import { Button } from '../../components/ui/Button'
 import { Card, Page, Section } from '../../components/ui/layout'
 import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
@@ -48,7 +49,7 @@ export function StatisticsPage() {
           <div>
             <p className="text-sm text-muted">Gastaste</p>
             <p className="tabular text-3xl font-semibold tracking-tight">
-              {formatRounded(stats.flow.expenses, currency)}
+              <CountUp id="gastos" value={stats.flow.expenses} currency={currency} />
             </p>
             <Comparison
               current={stats.flow.expenses}

@@ -11,9 +11,9 @@ interface AuthLayoutProps {
 export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProps) {
   return (
     <main className="flex min-h-dvh items-center justify-center px-6 py-10">
-      <div className="w-full max-w-sm">
+      <div className="rise w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center text-center">
-          <Logo size={56} />
+          <Logo size={56} animated />
           <h1 className="mt-5 text-2xl font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1 text-[15px] text-muted">{subtitle}</p>}
         </div>

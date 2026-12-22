@@ -10,8 +10,8 @@ import { isActive, SIDEBAR_GROUPS } from './navItems'
 import { Button } from './ui/Button'
 
 function sidebarLinkClass(active: boolean): string {
-  return `flex min-h-10 items-center gap-3 rounded-input px-3 text-sm font-medium transition-colors ${
-    active ? 'bg-line text-ink' : 'text-soft hover:bg-line/50 hover:text-ink'
+  return `flex min-h-10 items-center gap-3 rounded-input px-3 text-sm font-medium transition duration-200 ease-spring active:scale-97 ${
+    active ? 'glass-lens text-ink' : 'text-soft hover:bg-line/50 hover:text-ink'
   }`
 }
 
@@ -22,7 +22,7 @@ function Sidebar() {
   const name = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? user?.email
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line bg-sunken/60 p-4 md:flex">
+    <aside className="glass-card sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-1.5rem)] w-60 rounded-modal shrink-0 flex-col gap-6 overflow-y-auto p-4 md:flex">
       <Link to="/" className="flex items-center gap-2.5 px-2 pt-2 text-lg font-semibold tracking-tight">
         <Logo />
         Contas
@@ -67,7 +67,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <Sidebar />
-      <main className="min-w-0 flex-1 pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <main className="min-w-0 flex-1 pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
         {children}
       </main>
       <BottomNav />

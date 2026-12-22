@@ -21,7 +21,7 @@
   --color-sand: #cbbba5;
   --color-ink: #2f2b28; /* Charcoal: texto principal */
   --color-soft: #5f5851; /* Slate: texto secundario */
-  --color-muted: #746b5e; /* Taupe oscurecido para cumplir contraste AA */
+  --color-muted: #6a6155; /* Taupe oscurecido para cumplir contraste AA */
   --color-accent: #2f2b28; /* botón primario */
   --color-on-accent: #faf8f4;
 
@@ -38,15 +38,30 @@
   --radius-input: 12px;
   --radius-button: 14px;
   --radius-card: 18px;
-  --radius-modal: 24px;
+  --radius-modal: 28px;
+
+  /* Llega, se pasa un poquito y regresa, como un resorte. */
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.5, 1);
 }
 
 :root {
   color-scheme: light;
+  --glass-shine: rgb(255 255 255 / 0.9); /* el filo de luz del vidrio */
+  --glass-rim: rgb(255 255 255 / 0.55);
+  --glass-shadow: rgb(90 74 54 / 0.14);
+  --glow-1: #f0e2cc;
+  --glow-2: #ece0d6;
+  --glow-3: #e9e6d8;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
+  --glass-shine: rgb(255 246 232 / 0.22);
+  --glass-rim: rgb(255 246 232 / 0.1);
+  --glass-shadow: rgb(0 0 0 / 0.4);
+  --glow-1: #3a3025;
+  --glow-2: #332a26;
+  --glow-3: #2b2a22;
   --color-canvas: #1b1917;
   --color-surface: #252220;
   --color-sunken: #2f2b28;
@@ -67,6 +82,21 @@
   body {
     @apply bg-canvas font-sans text-ink antialiased;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Luz cálida detrás de todo: sin algo que dejar ver, el vidrio parecería plástico.
+     Está quieta a propósito. Si se moviera, el teléfono tendría que volver a
+     desenfocar el fondo en cada cuadro y gastaría batería. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(70% 45% at 12% 4%, var(--glow-1), transparent),
+      radial-gradient(75% 45% at 100% 38%, var(--glow-2), transparent),
+      radial-gradient(90% 45% at 20% 100%, var(--glow-3), transparent);
   }
 
   button:not(:disabled),
@@ -104,43 +134,251 @@
   }
 }
 
-/* Hoja (Sheet): sube desde abajo en el celular, aparece al centro en escritorio. */
-dialog.sheet::backdrop {
-  background: rgb(27 25 23 / 0.4);
+/* ---------------------------------------------------------------------------
+   Vidrio (D-014).
+
+   El desenfoque real solo va en lo que flota sobre el contenido: el menú y las
+   hojas. Las tarjetas usan glass-card, que se ve igual sobre el fondo quieto y no
+   le cuesta nada al teléfono al deslizar.
+--------------------------------------------------------------------------- */
+@utility glass {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-surface) 80%, transparent),
+    color-mix(in srgb, var(--color-surface) 64%, transparent)
+  );
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 0 0 1px var(--glass-rim),
+    0 8px 32px var(--glass-shadow);
 }
 
+@utility glass-sheet {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-canvas) 90%, transparent),
+    color-mix(in srgb, var(--color-canvas) 96%, transparent)
+  );
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 0 0 1px var(--glass-rim),
+    0 -8px 48px var(--glass-shadow);
+}
+
+@utility glass-card {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--color-surface) 88%, transparent),
+    color-mix(in srgb, var(--color-surface) 66%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 0 0 1px var(--glass-rim),
+    0 2px 16px color-mix(in srgb, var(--glass-shadow) 45%, transparent);
+}
+
+/* La gota que marca lo elegido, en el menú y en los controles de opciones. */
+@utility glass-lens {
+  background: color-mix(in srgb, var(--color-line) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 0 0 1px var(--glass-rim);
+}
+
+@utility glass-dark {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 82%, white), var(--color-accent) 60%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 4px 14px var(--glass-shadow);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-card {
+    background: var(--color-surface);
+    backdrop-filter: none;
+  }
+  .glass-sheet {
+    background: var(--color-canvas);
+    backdrop-filter: none;
+  }
+}
+
+dialog.sheet::backdrop {
+  background: rgb(27 25 23 / 0.32);
+}
+
+/* ---------------------------------------------------------------------------
+   Movimiento. Todo vive aquí adentro: con "reducir movimiento" activado, nada de
+   esto existe y la app solo cambia de estado. Se animan translate, scale y opacity,
+   que no obligan al teléfono a recalcular la pantalla.
+--------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
+  /* Los bloques de una pantalla entran uno tras otro. Las hojas tienen la suya. */
+  .rise > :not(dialog) {
+    animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  .rise > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .rise > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .rise > :nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
+
+  dialog.sheet {
+    transition: translate 0.35s var(--ease-spring);
+  }
   dialog.sheet[open] {
-    animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: sheet-up 0.42s cubic-bezier(0.2, 1.1, 0.3, 1);
   }
   dialog.sheet[open]::backdrop {
-    animation: fade-in 0.18s ease-out;
+    animation: fade-in 0.25s ease-out;
   }
-  .animate-fade-in {
-    animation: fade-in 0.18s ease-out;
+  dialog.sheet[data-closing] {
+    animation: sheet-down 0.22s ease-in forwards;
+  }
+  dialog.sheet[data-closing]::backdrop {
+    animation: fade-out 0.22s ease-in forwards;
+  }
+
+  .animate-toast {
+    animation: toast 2.5s ease-out both;
+  }
+  .animate-draw {
+    stroke-dasharray: 1;
+    animation: draw 0.9s 0.15s cubic-bezier(0.6, 0, 0.2, 1) backwards;
+  }
+  .animate-pop {
+    animation: pop 0.45s var(--ease-spring);
+  }
+  .animate-stretch {
+    animation: stretch 0.5s ease-out;
+  }
+  .animate-grow-x {
+    transform-origin: left;
+    animation: grow-x 0.8s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+  .animate-grow-y {
+    transform-origin: bottom;
+    animation: grow-y 0.6s var(--ease-spring) backwards;
+  }
+  .animate-reveal {
+    animation: reveal 1s 0.15s cubic-bezier(0.4, 0, 0.2, 1) backwards;
   }
 }
 
 @media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
   dialog.sheet[open] {
-    animation: scale-in 0.16s ease-out;
+    animation: scale-in 0.32s var(--ease-spring);
+  }
+  dialog.sheet[data-closing] {
+    animation: scale-out 0.18s ease-in forwards;
   }
 }
 
+@keyframes rise {
+  from {
+    translate: 0 18px;
+    scale: 0.985;
+    opacity: 0;
+  }
+}
 @keyframes sheet-up {
   from {
-    transform: translateY(24px);
-    opacity: 0;
+    translate: 0 100%;
+  }
+}
+@keyframes sheet-down {
+  to {
+    translate: 0 100%;
   }
 }
 @keyframes scale-in {
   from {
-    transform: scale(0.98);
+    scale: 0.92;
+    opacity: 0;
+  }
+}
+@keyframes scale-out {
+  to {
+    scale: 0.95;
     opacity: 0;
   }
 }
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes toast {
+  0% {
+    translate: 0 24px;
+    scale: 0.7;
+    opacity: 0;
+  }
+  8% {
+    translate: 0 -4px;
+    scale: 1.04;
+    opacity: 1;
+  }
+  13%,
+  90% {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 12px;
+    scale: 0.9;
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pop {
+  from {
+    scale: 0.75;
+  }
+}
+@keyframes stretch {
+  40% {
+    scale: 1.14 0.86;
+  }
+  70% {
+    scale: 0.97 1.03;
+  }
+}
+@keyframes grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes grow-y {
+  from {
+    scale: 1 0;
+  }
+}
+@keyframes reveal {
+  from {
+    clip-path: inset(-10% 100% -10% -5%);
+  }
+  to {
+    clip-path: inset(-10% -5% -10% -5%);
   }
 }

@@ -40,7 +40,7 @@ export function AccountRow({ account, onOpen }: { account: Account; onOpen: () =
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={`flex items-center bg-surface ${isDragging ? 'relative z-10 opacity-80' : ''}`}
+      className={`flex items-center ${isDragging ? 'relative z-10 bg-surface opacity-80' : ''}`}
     >
       <RowButton
         onClick={onOpen}

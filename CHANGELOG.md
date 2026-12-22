@@ -2,6 +2,21 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.13.0 · 2026-12-21
+
+### Nuevo
+
+- Vidrio inspirado en Liquid Glass de Apple, en tonos cálidos: el menú del celular flota en una cápsula, y las hojas, tarjetas, botones y avisos tienen brillo y transparencia.
+- Una gota se desliza a la pestaña o la opción elegida.
+- Las hojas suben con resorte y se cierran jalándolas hacia abajo desde el título.
+- Las pantallas entran por bloques, las cifras principales corren hasta su valor, y las barras y gráficas se dibujan.
+- Al guardar, el aviso salta y dibuja su palomita.
+
+### Accesibilidad
+
+- Con "reducir movimiento" no hay animaciones, y con "reducir transparencia" el vidrio se vuelve sólido.
+- El texto secundario es un poco más oscuro para leerse bien sobre el fondo nuevo.
+
 ## 0.12.1 · 2026-12-21
 
 ### Interno

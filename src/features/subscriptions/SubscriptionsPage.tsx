@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Plus, Repeat } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BrandBadge } from '../../components/BrandBadge'
+import { CountUp } from '../../components/ui/CountUp'
 import { Button } from '../../components/ui/Button'
 import { buttonClass } from '../../components/ui/buttonClass'
 import { ConfirmSheet } from '../../components/ui/ConfirmSheet'
 import { Card, ListCard, Page, RowButton, Section } from '../../components/ui/layout'
 import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
 import { daysUntil, formatDueDate } from '../../lib/dates'
-import { formatCurrency, formatRounded } from '../../lib/format'
+import { formatCurrency } from '../../lib/format'
 import { useSettings } from '../../lib/settings/useSettings'
 import { useCurrencyRates } from '../../lib/useCurrencyRates'
 import { useAccounts } from '../accounts/useAccounts'
@@ -72,7 +73,7 @@ export function SubscriptionsPage() {
           <Card className="p-5">
             <p className="text-sm text-muted">Al mes pagas</p>
             <p className="tabular text-3xl font-semibold tracking-tight">
-              {rates.loading ? '…' : formatRounded(monthlyTotal, settings.currency)}
+              {rates.loading ? '…' : <CountUp id="suscripciones" value={monthlyTotal} currency={settings.currency} />}
             </p>
           </Card>
           <MissingRatesNote currencies={rates.missing} />

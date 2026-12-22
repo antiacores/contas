@@ -37,7 +37,11 @@ export function NetWorthChart({ data, currency }: NetWorthChartProps) {
       </div>
       <div className="relative h-44">
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 bottom-8">
-          <svg viewBox={`0 0 100 ${HEIGHT}`} preserveAspectRatio="none" className="size-full overflow-visible">
+          <svg
+            viewBox={`0 0 100 ${HEIGHT}`}
+            preserveAspectRatio="none"
+            className="animate-reveal size-full overflow-visible"
+          >
             <polyline
               points={line}
               fill="none"
@@ -49,7 +53,7 @@ export function NetWorthChart({ data, currency }: NetWorthChartProps) {
             />
           </svg>
           <span
-            className="absolute size-3 -translate-1/2 rounded-full bg-ink ring-2 ring-surface"
+            className="absolute size-3 -translate-1/2 rounded-full bg-ink ring-2 ring-surface transition-[left,top] duration-300 ease-spring"
             style={{ left: `${points[selected].x}%`, top: `${points[selected].y}%` }}
           />
         </div>

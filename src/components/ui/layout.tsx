@@ -27,7 +27,7 @@ export function Page({ title, backTo, action, children }: PageProps) {
         </div>
         {action}
       </header>
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="rise flex flex-col gap-6">{children}</div>
     </div>
   )
 }
@@ -58,13 +58,13 @@ export function Section({ title, link, aside, children }: SectionProps) {
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-card border border-line bg-surface ${className}`}>{children}</div>
+  return <div className={`glass-card rounded-card ${className}`}>{children}</div>
 }
 
 // Lista agrupada: una sola tarjeta con filas separadas por una línea fina, en
 // vez de una tarjeta por elemento. Cabe más información y se siente más ordenado.
 export function ListCard({ children }: { children: ReactNode }) {
-  return <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">{children}</ul>
+  return <ul className="glass-card divide-y divide-line overflow-hidden rounded-card">{children}</ul>
 }
 
 interface RowContentProps {
@@ -97,7 +97,7 @@ const ROW = 'flex min-h-16 w-full min-w-0 items-center gap-3 px-4 py-3 text-left
 
 export function RowButton({ onClick, ...content }: RowContentProps & { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className={`${ROW} transition-colors hover:bg-sunken`}>
+    <button type="button" onClick={onClick} className={`${ROW} transition-colors hover:bg-sunken active:bg-sunken`}>
       <RowContent {...content} />
     </button>
   )
@@ -105,7 +105,7 @@ export function RowButton({ onClick, ...content }: RowContentProps & { onClick: 
 
 export function RowLink({ to, ...content }: RowContentProps & { to: string }) {
   return (
-    <Link to={to} className={`${ROW} transition-colors hover:bg-sunken`}>
+    <Link to={to} className={`${ROW} transition-colors hover:bg-sunken active:bg-sunken`}>
       <RowContent {...content} />
     </Link>
   )
@@ -130,7 +130,10 @@ export function Progress({ label, value, tone = 'neutral' }: ProgressProps) {
       aria-valuemax={100}
       className="h-1.5 w-full overflow-hidden rounded-full bg-line"
     >
-      <div className={`h-full rounded-full transition-[width] ${TONES[tone]}`} style={{ width: `${percent}%` }} />
+      <div
+        className={`animate-grow-x h-full rounded-full transition-[width] duration-500 ${TONES[tone]}`}
+        style={{ width: `${percent}%` }}
+      />
     </div>
   )
 }

@@ -105,7 +105,7 @@ export function Chip({ selected, onClick, children }: { selected: boolean; onCli
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`min-h-11 shrink-0 rounded-input px-4 text-sm font-medium whitespace-nowrap transition-colors ${
+      className={`min-h-11 shrink-0 rounded-input px-4 text-sm font-medium whitespace-nowrap transition duration-200 ease-spring active:scale-95 ${
         selected ? 'bg-accent text-on-accent' : 'bg-sunken text-soft hover:bg-line'
       }`}
     >
@@ -127,11 +127,19 @@ export function Segmented<Value extends string>({ label, value, options, onChang
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">{label}</legend>
-      <div className="flex rounded-button bg-line/70 p-1">
+      <div className="relative flex rounded-button bg-line/70 p-1">
+        <span
+          aria-hidden="true"
+          className="glass-card absolute inset-y-1 left-1 rounded-[10px] transition-transform duration-400 ease-spring"
+          style={{
+            width: `calc((100% - 0.5rem) / ${options.length})`,
+            transform: `translateX(${options.findIndex((option) => option.value === value) * 100}%)`,
+          }}
+        />
         {options.map((option) => (
           <label
             key={option.value}
-            className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-2 text-sm font-medium text-soft transition-colors has-checked:bg-surface has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-muted"
+            className="relative flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-2 text-sm font-medium text-soft transition-colors has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-muted"
           >
             <input
               type="radio"

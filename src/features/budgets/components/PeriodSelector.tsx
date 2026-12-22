@@ -24,7 +24,10 @@ export function PeriodSelector({ period, onChange }: PeriodSelectorProps) {
         <IconButton label="Periodo anterior" onClick={() => onChange(shiftPeriod(period, -1))}>
           <ChevronLeft size={20} />
         </IconButton>
-        <span aria-live="polite" className="min-w-36 text-center text-[15px] font-semibold">
+        <span
+          aria-live="polite"
+          className="min-w-28 text-center whitespace-nowrap min-[360px]:min-w-36 text-[15px] font-semibold"
+        >
           {formatPeriod(period)}
         </span>
         <IconButton
@@ -38,7 +41,7 @@ export function PeriodSelector({ period, onChange }: PeriodSelectorProps) {
       <button
         type="button"
         onClick={toggleMode}
-        className="min-h-10 rounded-button px-3 text-sm font-medium text-muted hover:bg-line/60 hover:text-ink"
+        className="min-h-10 rounded-button px-2 text-sm whitespace-nowrap transition duration-200 ease-spring active:scale-95 min-[360px]:px-3 font-medium text-muted hover:bg-line/60 hover:text-ink"
       >
         {isAnnual ? 'Ver por mes' : 'Ver el año'}
       </button>
