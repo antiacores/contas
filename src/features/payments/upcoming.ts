@@ -1,12 +1,8 @@
-import { daysUntil } from '../../lib/dates'
-import type { Debt } from '../debts/types'
-import type { Subscription } from '../subscriptions/types'
-import { scheduledPayments, type ScheduledPayment } from './schedule'
+import { addDays, today } from '../../lib/dates'
+import { paymentDates, type PaymentDate, type ScheduledPayment } from './schedule'
 
 // Lo vencido y lo que toca pagar en los próximos `days` días, de lo más urgente a
-// lo más lejano.
-export function upcomingPayments(subscriptions: Subscription[], debts: Debt[], days = 14): ScheduledPayment[] {
-  return scheduledPayments(subscriptions, debts)
-    .filter((payment) => daysUntil(payment.date) <= days)
-    .sort((a, b) => a.date.localeCompare(b.date))
+// lo más lejano. De cada pago, solo el siguiente.
+export function upcomingPayments(payments: ScheduledPayment[], days = 14): PaymentDate[] {
+  return paymentDates(payments, '', addDays(today(), days)).filter(({ payment, date }) => payment.date === date)
 }

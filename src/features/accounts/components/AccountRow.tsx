@@ -4,7 +4,8 @@ import { Banknote, CreditCard, GripVertical, PiggyBank, TrendingUp, Wallet, type
 import { BrandBadge } from '../../../components/BrandBadge'
 import { RowButton } from '../../../components/ui/layout'
 import { formatCurrency } from '../../../lib/format'
-import { creditStatus } from '../credit'
+import type { CardSchedule } from '../../payments/cards'
+import { cardPaymentSummary, creditStatus } from '../credit'
 import { getBankById } from '../banks'
 import { ACCOUNT_TYPE_LABELS, type Account, type AccountType } from '../types'
 
@@ -29,7 +30,13 @@ function AccountBadge({ account }: { account: Account }) {
   )
 }
 
-export function AccountRow({ account, onOpen }: { account: Account; onOpen: () => void }) {
+interface AccountRowProps {
+  account: Account
+  card?: CardSchedule // si es una tarjeta con día de corte y de pago
+  onOpen: () => void
+}
+
+export function AccountRow({ account, card, onOpen }: AccountRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: account.id })
 
   const available =
@@ -43,16 +50,28 @@ export function AccountRow({ account, onOpen }: { account: Account; onOpen: () =
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={`flex items-center ${isDragging ? 'relative z-10 bg-surface opacity-80' : ''}`}
     >
-      <RowButton
-        onClick={onOpen}
-        leading={<AccountBadge account={account} />}
-        title={account.name}
-        subtitle={
-          // En dos renglones si no cabe: aquí el monto importa más que la altura.
-          available ? <span className="block whitespace-normal">{available}</span> : ACCOUNT_TYPE_LABELS[account.type]
-        }
-        value={formatCurrency(account.current_balance, account.currency)}
-      />
+      <div className="min-w-0 flex-1">
+        <RowButton
+          onClick={onOpen}
+          leading={<AccountBadge account={account} />}
+          title={account.name}
+          subtitle={
+            // En dos renglones si no cabe: aquí el monto importa más que la altura.
+            available ? <span className="block whitespace-normal">{available}</span> : ACCOUNT_TYPE_LABELS[account.type]
+          }
+          value={formatCurrency(account.current_balance, account.currency)}
+        />
+        {card && (
+          // Debajo y a todo lo ancho, para que quepa en un renglón aunque el saldo sea largo.
+          <button
+            type="button"
+            onClick={onOpen}
+            className="-mt-2 flex w-full items-start pr-1 pb-2 pl-17 text-left text-[13px] text-muted"
+          >
+            {cardPaymentSummary(card, account.currency)}
+          </button>
+        )}
+      </div>
       <button
         type="button"
         {...attributes}

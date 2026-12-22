@@ -2,6 +2,14 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.19.0 · 2026-12-22
+
+### Nuevo
+
+- Las tarjetas de crédito pueden llevar su día de corte y su día de pago. Contas calcula las siguientes fechas y un aproximado de lo que te tocará pagar.
+- El aproximado cuenta lo comprado hasta el corte y, de las compras a meses, solo la mensualidad. No incluye intereses ni comisiones.
+- El pago de cada tarjeta aparece en Próximos pagos, en el calendario y en los recordatorios, con sus mensualidades ya incluidas.
+
 ## 0.18.0 · 2026-12-22
 
 ### Nuevo

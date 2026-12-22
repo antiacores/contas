@@ -10,6 +10,8 @@ export interface Account {
   initial_balance: number
   current_balance: number // calculado en la vista accounts_with_balance, nunca se guarda directo
   credit_limit: number | null // solo aplica a type === 'credito'
+  cutoff_day: number | null // día de corte; va siempre junto con due_day
+  due_day: number | null // día límite de pago
   currency: string
   position: number
   created_at: string
@@ -18,7 +20,7 @@ export interface Account {
 // Forma que envía el formulario al crear/editar — sin campos que gestiona la BD.
 export type AccountInput = Pick<
   Account,
-  'name' | 'bank' | 'type' | 'color' | 'initial_balance' | 'credit_limit' | 'currency'
+  'name' | 'bank' | 'type' | 'color' | 'initial_balance' | 'credit_limit' | 'cutoff_day' | 'due_day' | 'currency'
 >
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {

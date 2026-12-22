@@ -149,3 +149,12 @@
 - **Motivo:** Antía quiere ver el logo de todo lo que paga, y una lista propia nunca estaría completa.
 - **Privacidad:** logo.dev recibe el nombre escrito, nunca montos, fechas ni cuentas. Los nombres comunes, como "Renta" o "Psicóloga", no se mandan.
 - **Límite:** logo.dev elige la empresa de nombre más parecido y a veces se equivoca ("CFE" daba el logo de otra). Se corrige agregando el servicio a `services.ts` con su página.
+
+## D-022 · Lo que tocará pagar de una tarjeta se calcula, no se guarda
+
+- **Fecha:** 2026-12-22
+- **Decisión:** Se guardan solo el día de corte y el de pago (`cutoff_day`, `due_day`). El aproximado es lo que se debe, menos lo comprado después del corte y menos las mensualidades que aún no llegan.
+- **Qué representa:** el pago para no generar intereses, no el mínimo. No adivina intereses ni comisiones, porque cada banco los cobra distinto.
+- **Compras a meses:** en el calendario y los recordatorios, su mensualidad va dentro del pago de la tarjeta; aparte se contaría dos veces.
+- **Si no cuadra:** cuando la tarjeta debe menos que lo que falta de sus compras a meses, no se muestra un monto. Se explica qué revisar y las mensualidades siguen apareciendo aparte.
+- **Pago vencido:** pasada la fecha, lo que no se registró como pagado se suma al siguiente pago.

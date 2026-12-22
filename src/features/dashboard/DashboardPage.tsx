@@ -14,14 +14,13 @@ import { BudgetRow } from '../budgets/components/BudgetRow'
 import { getPeriodRange } from '../budgets/dateRange'
 import { currentPeriod } from '../budgets/types'
 import { useBudgets } from '../budgets/useBudgets'
-import { useDebts } from '../debts/useDebts'
 import { GoalCard } from '../goals/components/GoalCard'
 import { useGoals } from '../goals/useGoals'
 import { cashFlow, type CashFlow } from '../movements/amounts'
 import { MovementRow } from '../movements/components/MovementRow'
 import { useMovements } from '../movements/useMovements'
 import { upcomingPayments } from '../payments/upcoming'
-import { useSubscriptions } from '../subscriptions/useSubscriptions'
+import { useScheduledPayments } from '../payments/useScheduledPayments'
 import { FirstSteps } from './components/FirstSteps'
 import { calculateNetWorth, type NetWorth } from './netWorth'
 
@@ -36,8 +35,7 @@ export function DashboardPage() {
   const recent = useMovements({ limit: 5 })
   const month = useMovements({ dateFrom: start, dateTo: end })
   const budgets = useBudgets(period)
-  const subscriptions = useSubscriptions()
-  const debts = useDebts()
+  const scheduled = useScheduledPayments()
 
   const rates = useCurrencyRates(
     accounts.accounts.map((account) => account.currency),
@@ -46,7 +44,7 @@ export function DashboardPage() {
 
   const name: string = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? ''
   const totalsLoading = accounts.loading || goals.loading || settingsLoading || rates.loading
-  const payments = upcomingPayments(subscriptions.subscriptions, debts.debts).slice(0, 4)
+  const payments = scheduled.loading ? [] : upcomingPayments(scheduled.payments).slice(0, 4)
   // Primero los presupuestos más apretados: son los que necesitan atención.
   const tightest = [...budgets.budgets].sort((a, b) => b.spent / b.target - a.spent / a.target).slice(0, 3)
   const error = accounts.error ?? recent.error ?? month.error
@@ -114,17 +112,18 @@ export function DashboardPage() {
             {payments.length > 0 && (
               <Section title="Próximos pagos" link={{ to: '/calendario', label: 'Calendario' }}>
                 <ListCard>
-                  {payments.map((payment) => (
-                    <li key={payment.id}>
+                  {payments.map(({ key, payment, date, amount }) => (
+                    <li key={key}>
                       <RowLink
                         to={payment.to}
                         title={payment.name}
                         subtitle={
-                          <span className={daysUntil(payment.date) < 0 ? 'text-error-ink' : ''}>
-                            {formatDueDate(payment.date)}
+                          <span className={daysUntil(date) < 0 ? 'text-error-ink' : ''}>
+                            {formatDueDate(date)}
+                            {payment.approximate && ' · aproximado'}
                           </span>
                         }
-                        value={formatCurrency(payment.amount, payment.currency ?? settings.currency)}
+                        value={formatCurrency(amount, payment.currency ?? settings.currency)}
                       />
                     </li>
                   ))}
