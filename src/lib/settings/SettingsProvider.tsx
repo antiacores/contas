@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/useAuth'
-import { fetchOrCreateSettings, updateSettings as saveSettings } from './api'
+import { fetchSettings, saveSettings } from './api'
 import { SettingsContext } from './context'
 import { DEFAULT_SETTINGS, type UserSettings, type UserSettingsInput } from './types'
 
@@ -13,13 +13,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const userId = user?.id
   const { data, isLoading } = useQuery({
     queryKey: ['settings', userId],
-    queryFn: fetchOrCreateSettings,
+    queryFn: () => fetchSettings(userId!),
     enabled: Boolean(userId),
   })
 
   const updateSettings = useCallback(
     async (input: Partial<UserSettingsInput>) => {
-      const updated = await saveSettings(input)
+      if (!userId) throw new Error('No hay sesión activa.')
+      const updated = await saveSettings(userId, input)
       queryClient.setQueryData(['settings', userId], updated)
     },
     [queryClient, userId],

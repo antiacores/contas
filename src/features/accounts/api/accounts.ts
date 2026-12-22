@@ -5,40 +5,30 @@ import type { Account, AccountInput } from '../types'
 // Los CRUD (insert/update/delete) siguen operando sobre la TABLA base `accounts`,
 // porque una vista con agregación no se puede escribir directamente.
 
+// La vista se creó antes que el límite de crédito y no lo incluye: se lee aparte.
+// Sin esto, editar una tarjeta borraba su límite.
 export async function listAccounts(): Promise<Account[]> {
-  const { data, error } = await supabase
-    .from('accounts_with_balance')
-    .select('*')
-    .order('position', { ascending: true })
+  const [balances, limits] = await Promise.all([
+    supabase.from('accounts_with_balance').select('*').order('position', { ascending: true }),
+    supabase.from('accounts').select('id, credit_limit'),
+  ])
 
-  if (error) throw error
-  return data as Account[]
+  if (balances.error) throw balances.error
+  if (limits.error) throw limits.error
+  const limitById = new Map(limits.data.map((row) => [row.id, row.credit_limit]))
+  return balances.data.map((row) => ({ ...row, credit_limit: limitById.get(row.id) ?? null })) as Account[]
 }
 
-async function fetchWithBalance(id: string): Promise<Account> {
-  const { data, error } = await supabase.from('accounts_with_balance').select('*').eq('id', id).single()
-
-  if (error) throw error
-  return data as Account
-}
-
-export async function createAccount(input: AccountInput): Promise<Account> {
+export async function createAccount(input: AccountInput): Promise<void> {
   const { count } = await supabase.from('accounts').select('*', { count: 'exact', head: true })
 
-  const { data, error } = await supabase
-    .from('accounts')
-    .insert({ ...input, position: count ?? 0 })
-    .select()
-    .single()
-
+  const { error } = await supabase.from('accounts').insert({ ...input, position: count ?? 0 })
   if (error) throw error
-  return fetchWithBalance(data.id)
 }
 
-export async function updateAccount(id: string, input: AccountInput): Promise<Account> {
+export async function updateAccount(id: string, input: AccountInput): Promise<void> {
   const { error } = await supabase.from('accounts').update(input).eq('id', id)
   if (error) throw error
-  return fetchWithBalance(id)
 }
 
 export async function deleteAccount(id: string): Promise<void> {

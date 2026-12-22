@@ -10,6 +10,11 @@ Sigue [Semantic Versioning](https://semver.org/lang/es/).
 - Antes de guardar se ve qué se importará, qué parece repetido, qué filas no se pudieron leer y cómo quedarán tus saldos.
 - Una importación se puede deshacer completa al terminar.
 
+### Corregido
+
+- El cambio de moneda principal no se guardaba.
+- El límite de las tarjetas de crédito no aparecía y se borraba al editar la tarjeta.
+
 ## 0.10.0 · 2026-12-21
 
 ### Nuevo
