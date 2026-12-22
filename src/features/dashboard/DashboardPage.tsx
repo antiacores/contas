@@ -112,7 +112,7 @@ export function DashboardPage() {
 
           <div className="rise flex min-w-0 flex-col gap-6">
             {payments.length > 0 && (
-              <Section title="Próximos pagos">
+              <Section title="Próximos pagos" link={{ to: '/calendario', label: 'Calendario' }}>
                 <ListCard>
                   {payments.map((payment) => (
                     <li key={payment.id}>

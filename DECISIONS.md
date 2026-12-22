@@ -104,3 +104,11 @@
 - **Motivo:** Se crean al escribirlas, sin nada que administrar. Para ordenar los gastos ya están las categorías; las etiquetas sirven para encontrar cosas que las cruzan, como un viaje.
 - **Al registrar:** nota y etiquetas empiezan escondidas, para que un gasto siga tomando menos de 5 segundos.
 - **Alternativa descartada:** una tabla de etiquetas; permitiría cambiarles el nombre de una vez, pero pide otra pantalla y más consultas.
+
+## D-016 · Los recordatorios los da el calendario del teléfono
+
+- **Fecha:** 2026-12-21
+- **Decisión:** Contas crea un archivo `.ics` con un evento que se repite por cada suscripción y deuda. El teléfono avisa aunque la app esté cerrada.
+- **Motivo:** No necesita servidor, permisos ni cambios en la base, y sirve en iPhone, Android y computadora.
+- **Límite:** es una copia. Si un pago cambia o se cancela en Contas, hay que cambiarlo también en el calendario.
+- **Alternativas descartadas:** avisos push, porque piden un servidor que los mande cada día (queda para después); un calendario al que suscribirse, porque deja los pagos en una dirección que cualquiera con el enlace puede leer.

@@ -73,6 +73,11 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+// "Miércoles, 23 de diciembre".
+export function formatFullDay(isoDate: string): string {
+  return capitalize(weekdayFormatter.format(parseISODate(isoDate)))
+}
+
 // "Hoy", "Ayer" o "Lunes, 14 de diciembre" (con año si no es el actual).
 export function formatDayHeading(isoDate: string): string {
   const days = daysUntil(isoDate)

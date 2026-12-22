@@ -14,6 +14,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Recorridos automáticos de los flujos principales en un navegador (0.12.1)
 - [x] Vidrio y animaciones (0.13.0)
 - [x] Notas y etiquetas en los movimientos (0.14.0)
+- [x] Calendario de pagos y recordatorios (0.15.0)
 
 ## Fase 10 · Versión 1.0
 
@@ -21,9 +22,9 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 
 ## Necesitan cambios en la base de datos
 
+- [ ] Guardar el día original de cada pago: uno del 31 pasa al 28 al pagarlo en febrero y ya no regresa
 - [ ] Hora y foto del comprobante en movimientos
 
 ## Después
 
-- [ ] Calendario de pagos y recordatorios
 - [ ] Avisos push, inversiones, finanzas compartidas
