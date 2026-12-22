@@ -25,7 +25,8 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # Corre las migraciones en una base vacía y prueba los pagos y los permisos.
+  # Corre las migraciones en una base vacía, prueba los pagos y los permisos, y
+  # recorre la app en un navegador contra esa misma base (PostgREST es lo que usa Supabase).
   base-de-datos:
     runs-on: ubuntu-latest
     services:
@@ -44,3 +45,27 @@ jobs:
             echo "$archivo"
             psql "$DATABASE_URL" --quiet --set ON_ERROR_STOP=1 --file "$archivo"
           done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Abrir la base con PostgREST
+        run: |
+          docker run --detach --name postgrest --network host \
+            --env PGRST_DB_URI="$DATABASE_URL" \
+            --env PGRST_DB_ANON_ROLE=anon \
+            --env PGRST_JWT_SECRET=solo-para-pruebas-solo-para-pruebas \
+            --env PGRST_SERVER_PORT=5545 \
+            postgrest/postgrest:v14.9
+          curl --silent --fail --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://localhost:5545/
+      - run: npm run e2e
+      - if: failure()
+        run: docker logs postgrest
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recorridos
+          path: node_modules/.e2e/resultados
+          include-hidden-files: true
