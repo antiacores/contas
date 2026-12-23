@@ -2,6 +2,13 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.21.0 · 2026-12-22
+
+### Nuevo
+
+- "Ya pagué este mes" en las tarjetas de crédito: la quita de Próximos pagos aunque solo hayas abonado una parte. Lo que falte se suma al siguiente pago, y se puede desmarcar.
+- Al tocar una tarjeta en Próximos pagos o en el calendario se abre directo.
+
 ## 0.20.0 · 2026-12-22
 
 ### Nuevo

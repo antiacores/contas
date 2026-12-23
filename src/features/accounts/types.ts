@@ -12,6 +12,7 @@ export interface Account {
   credit_limit: number | null // solo aplica a type === 'credito'
   cutoff_day: number | null // día de corte; va siempre junto con due_day
   due_day: number | null // día límite de pago
+  paid_through: string | null // fecha del último pago de la tarjeta que se dio por hecho
   currency: string
   position: number
   created_at: string

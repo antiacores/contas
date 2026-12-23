@@ -166,3 +166,10 @@
 - **Sugerencia:** es una lista de palabras en `src/features/categories/icons.ts`, sin servicios externos. Gana la primera palabra conocida del nombre; si no hay ninguna, se ve una etiqueta.
 - **Gasto o ingreso:** en los movimientos, una flecha pequeña junto al icono lo distingue por forma y color. El monto de un gasto sigue sin color, para que la lista no parezca una alarma.
 - **Alternativa descartada:** emojis; son muy coloridos y cambian en cada teléfono.
+
+## D-024 · Una tarjeta se marca como pagada a mano
+
+- **Fecha:** 2026-12-22
+- **Decisión:** `paid_through` guarda la fecha límite del pago que la persona dio por hecho. Mientras no llegue la siguiente, la tarjeta no sale en los pagos pendientes, aunque se haya abonado solo una parte.
+- **Lo que falta:** no se perdona ni se esconde. Sigue en el saldo y se suma al siguiente pago.
+- **Alternativa descartada:** quitarla sola al detectar un abono; quien paga en dos partes dejaría de ver lo que le falta.

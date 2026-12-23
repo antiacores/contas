@@ -21,6 +21,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Logo de cualquier servicio en suscripciones (0.18.0)
 - [x] Corte, pago y aproximado a pagar en tarjetas (0.19.0)
 - [x] Iconos en las categorías y los movimientos (0.20.0)
+- [x] Marcar una tarjeta como pagada este mes (0.21.0)
 
 ## Fase 10 · Versión 1.0
 

@@ -27,6 +27,13 @@ export async function updateAccount(id: string, input: AccountInput): Promise<vo
   if (error) throw error
 }
 
+// Da por hecho el pago de una tarjeta con esa fecha límite, o lo desmarca con null.
+// Solo la quita de los pagos pendientes: lo que debe no cambia.
+export async function setCardPaidThrough(id: string, due: string | null): Promise<void> {
+  const { error } = await supabase.from('accounts').update({ paid_through: due }).eq('id', id)
+  if (error) throw error
+}
+
 export async function deleteAccount(id: string): Promise<void> {
   const { error } = await supabase.from('accounts').delete().eq('id', id)
   if (error) throw error
