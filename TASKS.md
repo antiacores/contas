@@ -25,11 +25,13 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Colores por persona (0.22.0)
 - [x] Los abonos a tarjetas no cuentan como ingreso (0.22.1)
 - [x] Presupuestos de Inicio según su uso en el mes (0.23.0)
+- [x] Pagos con Apple Pay que se anotan solos (0.24.0)
 - [x] Importar el estado de cuenta en PDF (0.25.0)
 
 ## Fase 10 · Versión 1.0
 
 - [ ] Revisar la app en un iPhone de verdad, con unos días de uso
+- [ ] Probar la automatización de Apple Pay en un iPhone y ajustar los nombres de los pasos si no coinciden
 
 ## Necesitan cambios en la base de datos
 

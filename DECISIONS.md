@@ -197,6 +197,16 @@
 - **Motivo:** Antía quiere ver a la mano las categorías que usa todos los días. Antes salían los más apretados, y un pago único como la renta ocupaba el primer lugar todo el mes.
 - **Consecuencia:** un presupuesto rebasado con pocos movimientos puede no verse en Inicio; sigue en Presupuestos.
 
+## D-028 · Los pagos con Apple Pay llegan por Atajos
+
+- **Fecha:** 2026-12-22
+- **Decisión:** Una automatización de Atajos manda cada compra directo a la función `register_wallet_payment` de la base, y queda como un gasto normal. No hay otro servidor.
+- **Quién es:** el iPhone no tiene sesión, así que manda una clave personal (`wallet_access`). La inventa la base y solo sirve para agregar gastos. Se guarda sin cifrar para poder copiarla otra vez; solo la ve su dueño.
+- **Qué cuenta es:** Wallet manda el nombre de la tarjeta, no el de la cuenta. La persona la elige con el primer pago y queda en `wallet_cards`.
+- **Si falta algo:** un pago sin cuenta, sin monto o en otra moneda espera en `wallet_payments` y no cuenta hasta completarlo. Contas no convierte la moneda, porque el banco cobra con su propio tipo de cambio.
+- **Límites:** Atajos solo avisa al acercar el iPhone a la terminal; no cubre compras en línea ni la tarjeta física. También puede avisar de pagos rechazados, y no los distingue.
+- **Alternativas descartadas:** conectarse al banco, porque esos servicios son para empresas y cuestan demasiado; pedir la sesión en el iPhone, porque caduca y daría acceso a todo.
+
 ## D-029 · El estado de cuenta en PDF se lee en el dispositivo
 
 - **Fecha:** 2026-12-22

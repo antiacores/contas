@@ -46,7 +46,7 @@ export const INSIGHT_ITEMS: NavItem[] = [
 
 export const ADJUST_ITEMS: NavItem[] = [
   { to: '/categorias', label: 'Categorías', icon: Tag, description: 'Cómo clasificas tus movimientos' },
-  { to: '/configuracion', label: 'Configuración', icon: Settings, description: 'Perfil, moneda y colores' },
+  { to: '/configuracion', label: 'Configuración', icon: Settings, description: 'Perfil, moneda, colores y Apple Pay' },
 ]
 
 // Escritorio: todo a la vista, en grupos.

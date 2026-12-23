@@ -11,11 +11,21 @@ Sigue [Semantic Versioning](https://semver.org/lang/es/).
 - Al revisar se elige movimiento por movimiento, se cambia la categoría y se marca como traspaso lo que fue a otra cuenta propia, como el pago de una tarjeta.
 - No agrega lo que no cambia tu dinero: las compras a meses que ya están en el saldo y lo que mueves a las Cajitas de Nu.
 - Sugiere la categoría que usaste la última vez en el mismo comercio.
+- Avisa si hay pagos con Apple Pay por completar, para no anotarlos dos veces.
 
 ### Cambiado
 
 - Un movimiento ya anotado se reconoce aunque el banco lo registre hasta cinco días antes o después. Antes pedía la misma fecha.
 - Lo anterior a la fecha en que agregaste la cuenta se aparta, porque ya está dentro de su saldo inicial.
+
+## 0.24.0 · 2026-12-22
+
+### Nuevo
+
+- Los pagos con Apple Pay se anotan solos. En Configuración → Pagos con Apple Pay están los pasos para crear, una sola vez, una automatización de Atajos en el iPhone.
+- La primera vez que llega un pago de una tarjeta, Contas pregunta de qué cuenta es y lo recuerda. Inicio avisa si hay pagos por completar.
+- Cada pago toma la categoría que le pusiste la última vez a ese comercio.
+- Cada persona tiene su propia clave, que solo sirve para anotar gastos y se puede quitar.
 
 ## 0.23.0 · 2026-12-22
 

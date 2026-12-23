@@ -12,6 +12,7 @@ import { useAccounts } from '../accounts/useAccounts'
 import { useCategories } from '../categories/useCategories'
 import { deleteMovements } from '../movements/api/movements'
 import { useMovements } from '../movements/useMovements'
+import { PendingPayments } from '../wallet/components/PendingPayments'
 import { FilePicker } from './components/FilePicker'
 import { Review } from './components/Review'
 import { count } from './count'
@@ -66,6 +67,7 @@ export function ImportPage() {
 
   return (
     <Page title="Importar" backTo="/exportar">
+      {!savedIds && <PendingPayments hint="Complétalos antes, para no repetirlos" />}
       {content}
     </Page>
   )
