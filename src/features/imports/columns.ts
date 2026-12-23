@@ -60,6 +60,8 @@ export interface Table {
   header: string[]
   rows: string[][]
   columns: Columns
+  isStatement?: boolean // viene de un PDF del banco
+  positiveIs?: 'ingreso' | 'gasto' // cuando el archivo deja claro qué es un monto sin signo
 }
 
 const HEADER_SEARCH_ROWS = 25

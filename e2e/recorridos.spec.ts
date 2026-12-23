@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
+import { jsPDF } from 'jspdf'
 import { ANA, API_URL, BETO, expect, insert, prepare, signIn, test } from './app.ts'
 
 const pesos = (extra = {}) => insert('accounts', { name: 'Nómina', type: 'nomina', initial_balance: 5000, ...extra })
@@ -388,12 +389,12 @@ test('apartar dinero en un ahorro lo descuenta de la cuenta', async ({ page }) =
 })
 
 test('importar un archivo del banco y deshacerlo', async ({ page }) => {
-  await pesos()
+  await pesos({ created_at: '2026-11-01T12:00:00Z' })
   await signIn(page)
   await page.goto('/importar')
   const csv = 'Fecha,Descripción,Monto\n2026-12-01,Café,-45.50\n2026-12-02,Depósito,1200\n'
   await page
-    .getByLabel('Archivo CSV')
+    .getByLabel('Archivo del banco')
     .setInputFiles({ name: 'banco.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
   await page.getByRole('button', { name: 'Importar 2', exact: true }).click()
   await expect(page.getByText('Se importaron 2 movimientos')).toBeVisible()
@@ -401,6 +402,58 @@ test('importar un archivo del banco y deshacerlo', async ({ page }) => {
   await expect(page.getByText('Importación deshecha')).toBeVisible()
 
   await expectBalance(page, 'Nómina', '$5,000.00')
+})
+
+test('importar un estado de cuenta en PDF sin repetir lo anotado', async ({ page }) => {
+  const nomina = await pesos({ bank: 'bbva', created_at: '2026-11-01T12:00:00Z' })
+  await insert('accounts', { name: 'Tarjeta Nu', type: 'credito', bank: 'nu' })
+  await insert('movements', { account_id: nomina, type: 'gasto', amount: 80, date: '2026-12-01', description: 'Café' })
+  await signIn(page)
+
+  const pdf = new jsPDF({ unit: 'pt' })
+  pdf.setFontSize(8)
+  const rows: [number, string][][] = [
+    [[40, 'BBVA Estado de cuenta']],
+    [
+      [40, 'FECHA'],
+      [100, 'DESCRIPCION'],
+      [380, 'CARGOS'],
+      [450, 'ABONOS'],
+    ],
+    [
+      [40, '03/DIC'],
+      [100, 'CAFETERIA CENTRO'],
+      [390, '80.00'],
+    ],
+    [
+      [40, '04/DIC'],
+      [100, 'SPEI ENVIADO NUBANK'],
+      [385, '1,000.00'],
+    ],
+    [[100, '0412260pago tarjeta Referencia 0000000001']],
+    [
+      [40, '05/DIC'],
+      [100, 'DEPOSITO'],
+      [460, '200.00'],
+    ],
+  ]
+  rows.forEach((cells, index) => cells.forEach(([x, text]) => pdf.text(text, x, 40 + index * 14)))
+
+  await page.goto('/importar')
+  await page.getByLabel('Archivo del banco').setInputFiles({
+    name: 'estado.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(pdf.output('arraybuffer')),
+  })
+  await expect(page.getByLabel('¿De qué cuenta son?')).toHaveValue(nomina)
+  await expect(page.getByText('1 ya lo tienes')).toBeVisible()
+  await page.getByRole('button', { name: /¿Fue a Tarjeta Nu\?/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Listo' }).click()
+  await expect(page.getByText('De Nómina a Tarjeta Nu')).toBeVisible()
+  await page.getByRole('button', { name: 'Importar 2', exact: true }).click()
+  await expect(page.getByText('Se importaron 2 movimientos')).toBeVisible()
+
+  await expectBalance(page, 'Nómina', '$4,120.00')
 })
 
 test('exportar los movimientos a CSV', async ({ page }) => {
@@ -565,6 +618,8 @@ test('los pagos con Apple Pay se anotan solos', async ({ page }) => {
   expect(await payWithPhone(key, '$85.50', 'Oxxo', 'BBVA Azul')).toContain('Abre Contas')
   expect(await payWithPhone(key, '$14.50', 'Metro', 'BBVA Azul')).toContain('Abre Contas')
   expect(await payWithPhone(key, 'USD 10.00', 'Hotel', 'BBVA Azul')).toContain('Abre Contas')
+  await page.goto('/importar')
+  await expect(page.getByText('Complétalos antes, para no repetirlos')).toBeVisible()
   await page.goto('/')
   await page.getByRole('link', { name: '3 pagos por completar' }).click()
   await page.getByRole('button', { name: /Oxxo/ }).click()

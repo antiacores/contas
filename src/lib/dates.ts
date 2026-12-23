@@ -36,9 +36,13 @@ export function addMonths(isoDate: string, months: number, day = dayOfMonth(isoD
   return toISODate(new Date(lastDay.getFullYear(), lastDay.getMonth(), Math.min(day, lastDay.getDate())))
 }
 
-export function daysUntil(isoDate: string): number {
+export function daysBetween(from: string, to: string): number {
   // Math.round absorbe la hora de diferencia en los cambios de horario.
-  return Math.round((parseISODate(isoDate).getTime() - parseISODate(today()).getTime()) / 86_400_000)
+  return Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000)
+}
+
+export function daysUntil(isoDate: string): number {
+  return daysBetween(today(), isoDate)
 }
 
 export const MONTH_NAMES = [

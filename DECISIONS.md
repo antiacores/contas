@@ -206,3 +206,15 @@
 - **Si falta algo:** un pago sin cuenta, sin monto o en otra moneda espera en `wallet_payments` y no cuenta hasta completarlo. Contas no convierte la moneda, porque el banco cobra con su propio tipo de cambio.
 - **Límites:** Atajos solo avisa al acercar el iPhone a la terminal; no cubre compras en línea ni la tarjeta física. También puede avisar de pagos rechazados, y no los distingue.
 - **Alternativas descartadas:** conectarse al banco, porque esos servicios son para empresas y cuestan demasiado; pedir la sesión en el iPhone, porque caduca y daría acceso a todo.
+
+## D-029 · El estado de cuenta en PDF se lee en el dispositivo
+
+- **Fecha:** 2026-12-22
+- **Decisión:** `pdf.js` saca el texto y su posición; `statement.ts` lo convierte en la misma tabla que un CSV, así que la revisión de D-010 es una sola. Se descarga hasta que alguien elige un PDF.
+- **Motivo:** Los bancos de Antía entregan PDF, no CSV. El archivo y su contraseña no salen del dispositivo.
+- **Sin reglas por banco, mientras se pueda:** un renglón que empieza con fecha y termina con monto. Las tarjetas de crédito en México comparten un formato oficial, y eso ayuda. Lo particular de un banco está comentado en su lugar.
+- **Comprobación:** si el archivo trae totales, se comparan al centavo con lo leído. Si no cuadran, se avisa.
+- **Repetidos:** cambia D-010. Es repetido lo que tiene la misma cuenta y monto con hasta cinco días de diferencia, empezando por la fecha más cercana. Un pago de tarjeta también se reconoce si se hizo en varios traspasos. En un respaldo de Contas la fecha sigue siendo exacta.
+- **Lo que no se agrega solo:** las compras a meses y sus mensualidades, porque ya están en el saldo (D-020), y lo anterior a la cuenta, porque está en su saldo inicial.
+- **Traspasos:** se sugieren, no se deciden, porque el banco no dice de quién es la tarjeta que se pagó (D-026).
+- **Alternativa descartada:** mandar el PDF a un servicio que lo interprete; sacaría datos financieros del dispositivo.

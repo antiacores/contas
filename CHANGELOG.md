@@ -2,6 +2,22 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.25.0 · 2026-12-22
+
+### Nuevo
+
+- Importa el estado de cuenta en PDF, tal como lo da el banco, también si tiene contraseña. Se lee en el dispositivo. Está en Movimientos → Importar.
+- Contas reconoce de qué cuenta es, comprueba que lo leído sume los totales del banco cuando el archivo los trae, y agrega los intereses del periodo.
+- Al revisar se elige movimiento por movimiento, se cambia la categoría y se marca como traspaso lo que fue a otra cuenta propia, como el pago de una tarjeta.
+- No agrega lo que no cambia tu dinero: las compras a meses que ya están en el saldo y lo que mueves a las Cajitas de Nu.
+- Sugiere la categoría que usaste la última vez en el mismo comercio.
+- Avisa si hay pagos con Apple Pay por completar, para no anotarlos dos veces.
+
+### Cambiado
+
+- Un movimiento ya anotado se reconoce aunque el banco lo registre hasta cinco días antes o después. Antes pedía la misma fecha.
+- Lo anterior a la fecha en que agregaste la cuenta se aparta, porque ya está dentro de su saldo inicial.
+
 ## 0.24.0 · 2026-12-22
 
 ### Nuevo
