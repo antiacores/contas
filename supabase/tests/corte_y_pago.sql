@@ -14,6 +14,10 @@ begin
   assert (select cutoff_day is null and due_day is null from accounts_with_balance where name = 'Sin días'),
     'los días son opcionales';
 
+  update accounts set paid_through = '2026-12-26' where name = 'Nu';
+  assert (select paid_through = '2026-12-26' and current_balance = -3000 from accounts_with_balance where name = 'Nu'),
+    'marcarla como pagada no cambia lo que debe';
+
   begin
     update accounts set due_day = null where name = 'Nu';
     raise exception 'aceptó un día sin el otro';
