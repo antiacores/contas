@@ -41,7 +41,7 @@ export const INSIGHT_ITEMS: NavItem[] = [
     icon: ChartNoAxesColumn,
     description: 'En qué se va tu dinero',
   },
-  { to: '/exportar', label: 'Exportar e importar', icon: Download, description: 'PDF, Excel o CSV' },
+  { to: '/exportar', label: 'Exportar e importar', icon: Download, description: 'Tu estado de cuenta, PDF o Excel' },
 ]
 
 export const ADJUST_ITEMS: NavItem[] = [

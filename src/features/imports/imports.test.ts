@@ -6,19 +6,27 @@ import { buildExportRows } from '../exports/rows'
 import type { Movement } from '../movements/types'
 import { readTable } from './columns'
 import { decodeText, parseCsv } from './csv'
-import { balanceChanges, buildPlan, guessPositive, type ImportOptions } from './plan'
+import {
+  applyEdit,
+  balanceChanges,
+  buildPlan,
+  findOtherSide,
+  guessPositive,
+  type ImportOptions,
+  type RowStatus,
+} from './plan'
 import { detectDateOrder, parseDate, parseSignedAmount } from './values'
 
 const accounts = [
-  { id: 'bbva', name: 'Nómina BBVA', currency: 'MXN', current_balance: 1000 },
-  { id: 'nu', name: 'Nu', currency: 'MXN', current_balance: 0 },
+  { id: 'bbva', name: 'Nómina BBVA', type: 'nomina', currency: 'MXN', current_balance: 1000 },
+  { id: 'nu', name: 'Nu', type: 'credito', bank: 'nu', currency: 'MXN', current_balance: 0 },
   { id: 'usd', name: 'Dólares', currency: 'USD', current_balance: 50 },
 ] as Account[]
 const categories = [{ id: 'rest', name: 'Restaurantes', type: 'gasto' }] as Category[]
 
 function plan(csv: string, existing: Movement[] = [], options: Partial<ImportOptions> = {}) {
   const table = readTable(parseCsv(csv))
-  return buildPlan(
+  const result = buildPlan(
     table,
     {
       columns: table.columns,
@@ -31,6 +39,13 @@ function plan(csv: string, existing: Movement[] = [], options: Partial<ImportOpt
     categories,
     existing,
   )
+  const withStatus = (status: RowStatus) => result.rows.filter((row) => row.status === status)
+  return {
+    ...result,
+    ready: withStatus('nuevo').map((row) => row.movement),
+    repeated: withStatus('repetido').map((row) => row.movement),
+    earlier: withStatus('anterior').map((row) => row.movement),
+  }
 }
 
 describe('montos', () => {
@@ -100,6 +115,79 @@ describe('importar', () => {
     const existing = [{ type: 'gasto', account_id: 'bbva', date: '2026-12-01', amount: 50 }] as Movement[]
     const { ready, repeated } = plan('Fecha,Monto\n2026-12-01,-50\n2026-12-01,-50', existing)
     expect([ready.length, repeated.length]).toEqual([1, 1])
+  })
+
+  it('reconoce lo ya anotado aunque el banco lo registre días después', () => {
+    const existing = [
+      { type: 'gasto', account_id: 'bbva', date: '2026-12-04', amount: 50, description: 'Pan' },
+      { type: 'gasto', account_id: 'bbva', date: '2026-12-01', amount: 50, description: 'Café' },
+    ] as Movement[]
+    const { rows } = plan('Fecha,Monto\n2026-12-03,-50\n2026-12-04,-50\n2026-12-20,-50', existing)
+    // Primero el de la misma fecha; el otro queda para la fila que sigue más cerca.
+    expect(rows.map((row) => row.match?.description)).toEqual(['Café', 'Pan', undefined])
+  })
+
+  it('aparta lo que ya estaba en el saldo inicial de la cuenta', () => {
+    const [bbva] = accounts
+    Object.assign(bbva, { initial_balance: 500, created_at: '2026-12-10T18:00:00-06:00' })
+    const { ready, earlier } = plan('Fecha,Monto\n2026-12-09,-1\n2026-12-10,-2')
+    expect([ready.length, earlier.length]).toEqual([1, 1])
+    Object.assign(bbva, { initial_balance: 0 })
+    expect(plan('Fecha,Monto\n2026-12-09,-1').earlier).toHaveLength(0)
+  })
+
+  it('recuerda la categoría que se usó en el mismo comercio', () => {
+    const existing = [
+      {
+        type: 'gasto',
+        account_id: 'nu',
+        date: '2026-11-01',
+        amount: 9,
+        description: 'Café Lulú 12',
+        category_id: 'rest',
+      },
+    ] as Movement[]
+    const { ready } = plan('Fecha,Descripción,Monto\n2026-12-01,CAFE LULU CENTRO,-5\n2026-12-01,OTRO,-6', existing)
+    expect(ready.map((movement) => movement.category_id)).toEqual(['rest', null])
+  })
+
+  it('reconoce un pago de tarjeta hecho en varios traspasos', () => {
+    const transfer = { type: 'transferencia', account_id: 'bbva', transfer_account_id: 'nu', date: '2026-12-02' }
+    const existing = [400, 150.25, 900].map((amount) => ({ ...transfer, amount })) as Movement[]
+    const csv = 'Fecha,Monto\n2026-12-02,1450.25\n2026-12-02,700\n2026-12-02,-1'
+    const { repeated, ready } = plan(csv, existing, { accountId: 'nu' })
+    expect(repeated.map((movement) => movement.amount)).toEqual([1450.25])
+    expect(ready.map((movement) => movement.amount)).toEqual([700, 1])
+  })
+
+  it('sugiere la tarjeta que se pagó y la convierte en traspaso', () => {
+    const { rows } = plan('Fecha,Descripción,Monto\n2026-12-01,Pago tarjeta · SPEI ENVIADO NUBANK,-300')
+    expect(rows[0].suggestedAccountIds).toEqual(['nu'])
+    const { movement } = applyEdit(rows[0], { transferAccountId: 'nu' })
+    expect(movement).toMatchObject({
+      type: 'transferencia',
+      account_id: 'bbva',
+      transfer_account_id: 'nu',
+      amount: 300,
+    })
+
+    const payment = { type: 'ingreso', account_id: 'nu', date: '2026-12-02', amount: 300 } as Movement
+    expect(findOtherSide(rows[0].movement, 'nu', [payment])).toBe(payment)
+    expect(findOtherSide(rows[0].movement, 'nu', [])).toBeNull()
+  })
+
+  it('en el PDF de una tarjeta, lo que suma es gasto', () => {
+    const table = {
+      header: [],
+      rows: [
+        ['2026-12-01', 'A', '5'],
+        ['2026-12-01', 'B', '-9'],
+      ],
+      columns: { amount: 2 },
+    }
+    const statement = { ...table, isStatement: true }
+    expect(guessPositive(statement, table.columns, accounts[1])).toBe('gasto')
+    expect(guessPositive(statement, table.columns, accounts[0])).toBe('ingreso')
   })
 
   it('reconoce en la cuenta que recibe un traspaso ya registrado', () => {

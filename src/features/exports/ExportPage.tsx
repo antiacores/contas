@@ -124,8 +124,8 @@ export function ExportPage() {
             <RowLink
               to="/importar"
               leading={<Upload size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />}
-              title="Desde un archivo CSV"
-              subtitle="De tu banco o de un respaldo de Contas"
+              title="Tu estado de cuenta"
+              subtitle="PDF o CSV de tu banco, o un respaldo de Contas"
               value={<ChevronRight size={18} aria-hidden="true" className="text-muted" />}
             />
           </li>

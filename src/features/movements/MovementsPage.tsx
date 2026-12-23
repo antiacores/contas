@@ -1,7 +1,8 @@
 import { useDeferredValue, useState } from 'react'
-import { ArrowRightLeft, ChevronDown, Search, X } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { ArrowRightLeft, ChevronDown, Search, Upload, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button, IconButton } from '../../components/ui/Button'
+import { buttonClass } from '../../components/ui/buttonClass'
 import { ListCard, Page } from '../../components/ui/layout'
 import { EmptyState, ErrorNote, ListSkeleton, MissingRatesNote } from '../../components/ui/states'
 import { formatDayHeading } from '../../lib/dates'
@@ -56,7 +57,15 @@ export function MovementsPage() {
   }
 
   return (
-    <Page title="Movimientos">
+    <Page
+      title="Movimientos"
+      action={
+        <Link to="/importar" className={buttonClass('ghost', 'sm')}>
+          <Upload size={18} aria-hidden="true" />
+          Importar
+        </Link>
+      }
+    >
       <div className="flex flex-col gap-3">
         <div className="relative">
           <Search size={18} aria-hidden="true" className="absolute top-1/2 left-4 -translate-y-1/2 text-muted" />

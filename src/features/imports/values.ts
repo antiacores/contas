@@ -13,7 +13,7 @@ export function parseSignedAmount(text: string): number | null {
   return isNegative ? -amount || 0 : amount
 }
 
-const MONTHS: Record<string, number> = {
+export const MONTHS: Record<string, number> = {
   ene: 1,
   jan: 1,
   feb: 2,
@@ -33,7 +33,7 @@ const MONTHS: Record<string, number> = {
   dec: 12,
 }
 
-function buildDate(year: number, month: number, day: number): string | null {
+export function buildDate(year: number, month: number, day: number): string | null {
   const fullYear = year < 100 ? 2000 + year : year
   const date = new Date(fullYear, month - 1, day)
   // `Date` acepta 31 de febrero y lo mueve a marzo; aquí es un error del archivo.
