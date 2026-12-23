@@ -1,27 +1,24 @@
 import { useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { ChevronRight, LogOut } from 'lucide-react'
 import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/ui/Button'
-import { Segmented, SelectField } from '../../components/ui/fields'
-import { Card, ListCard, Page, RowButton, Section } from '../../components/ui/layout'
+import { SelectField } from '../../components/ui/fields'
+import { Card, ListCard, Page, RowButton, RowLink, Section } from '../../components/ui/layout'
 import { useToast } from '../../components/ui/toast'
 import { useAuth } from '../../lib/auth/useAuth'
+import { presetName } from '../../lib/colors/palette'
+import { useColors } from '../../lib/colors/store'
 import { errorMessage } from '../../lib/errors'
 import { CURRENCY_LABELS, type Currency } from '../../lib/settings/types'
 import { useSettings } from '../../lib/settings/useSettings'
 import { supabase } from '../../lib/supabase'
-import { setThemePreference, THEME_LABELS, useThemePreference, type ThemePreference } from '../../lib/theme'
 import { EmailSheet, PasswordSheet } from './components/ProfileSheets'
-
-const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemePreference[]).map((value) => ({
-  value,
-  label: THEME_LABELS[value],
-}))
+import { ThemeField } from './components/ThemeField'
 
 export function SettingsPage() {
   const { user } = useAuth()
   const { settings, updateSettings } = useSettings()
-  const theme = useThemePreference()
+  const colors = useColors()
   const showToast = useToast()
   const [sheet, setSheet] = useState<'email' | 'password' | null>(null)
   const name = user?.user_metadata?.full_name ?? user?.user_metadata?.name
@@ -46,7 +43,22 @@ export function SettingsPage() {
       </div>
 
       <Section title="Apariencia">
-        <Segmented label="Tema" value={theme} options={THEME_OPTIONS} onChange={setThemePreference} />
+        <ThemeField />
+        <ListCard>
+          <li>
+            <RowLink
+              to="/configuracion/colores"
+              title="Colores"
+              subtitle="El fondo, la letra y los botones"
+              value={
+                <span className="flex items-center gap-1 font-normal text-muted">
+                  {presetName(colors) ?? 'A tu gusto'}
+                  <ChevronRight size={18} aria-hidden="true" />
+                </span>
+              }
+            />
+          </li>
+        </ListCard>
       </Section>
 
       <Section title="Moneda">

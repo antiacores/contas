@@ -19,11 +19,21 @@ function getPreference(): ThemePreference {
   return saved === 'oscuro' || saved === 'sistema' ? saved : 'claro'
 }
 
-function applyTheme() {
+function isDark(): boolean {
   const preference = getPreference()
-  const dark = preference === 'oscuro' || (preference === 'sistema' && systemDark.matches)
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1b1917' : '#faf8f4')
+  return preference === 'oscuro' || (preference === 'sistema' && systemDark.matches)
+}
+
+// La barra del navegador lleva el color del fondo, que cada persona puede cambiar.
+export function paintBrowserBar() {
+  const canvas = getComputedStyle(document.documentElement).getPropertyValue('--color-canvas')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas)
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light'
+  paintBrowserBar()
+  listeners.forEach((listener) => listener())
 }
 
 systemDark.addEventListener('change', applyTheme)
@@ -31,7 +41,6 @@ systemDark.addEventListener('change', applyTheme)
 export function setThemePreference(preference: ThemePreference) {
   localStorage.setItem(STORAGE_KEY, preference)
   applyTheme()
-  listeners.forEach((listener) => listener())
 }
 
 function subscribe(listener: () => void) {
@@ -43,4 +52,8 @@ function subscribe(listener: () => void) {
 
 export function useThemePreference(): ThemePreference {
   return useSyncExternalStore(subscribe, getPreference)
+}
+
+export function useIsDark(): boolean {
+  return useSyncExternalStore(subscribe, isDark)
 }

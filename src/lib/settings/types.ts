@@ -7,10 +7,14 @@ export interface UserSettings {
   currency: Currency
   language: Language
   theme: Theme
+  // Los tres o ninguno; vacíos = los neutros de Contas.
+  background_color: string | null
+  text_color: string | null
+  accent_color: string | null
   updated_at: string
 }
 
-export type UserSettingsInput = Pick<UserSettings, 'currency' | 'language' | 'theme'>
+export type UserSettingsInput = Omit<UserSettings, 'user_id' | 'updated_at'>
 
 export const CURRENCY_LABELS: Record<Currency, string> = {
   MXN: 'Peso mexicano (MXN)',
@@ -22,4 +26,7 @@ export const DEFAULT_SETTINGS: UserSettingsInput = {
   currency: 'MXN',
   language: 'es',
   theme: 'claro',
+  background_color: null,
+  text_color: null,
+  accent_color: null,
 }

@@ -2,6 +2,14 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.22.0 · 2026-12-22
+
+### Nuevo
+
+- Cada persona elige los colores de su app en Configuración → Colores: siete combinaciones listas, o el fondo, la letra y los botones a su gusto. Los neutros siguen siendo los predeterminados.
+- Cada color tiene su versión clara y su versión oscura, y se ajusta para que todo se lea bien.
+- Los colores se guardan en la cuenta, así que son los mismos en el celular y en la computadora.
+
 ## 0.21.0 · 2026-12-22
 
 ### Nuevo
