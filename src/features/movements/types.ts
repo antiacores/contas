@@ -1,3 +1,5 @@
+import type { AccountType } from '../accounts/types'
+
 export type MovementType = 'ingreso' | 'gasto' | 'transferencia' | 'ajuste'
 
 export interface Movement {
@@ -19,6 +21,7 @@ export interface Movement {
   created_at: string
   account_name?: string
   account_currency?: string // moneda de la cuenta de origen — cada movimiento se muestra en su propia moneda
+  account_type?: AccountType
   transfer_account_name?: string | null
   transfer_account_currency?: string | null
   category_name?: string | null

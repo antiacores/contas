@@ -2,6 +2,13 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.22.1 · 2026-12-22
+
+### Corregido
+
+- Un abono a una tarjeta de crédito ya no cuenta como ingreso en Inicio, Movimientos, Estadísticas ni en el reporte PDF, aunque se haya registrado como ingreso o venga de un CSV.
+- Al registrar o editar uno de esos abonos, "Pasar a traspaso" lo resta también de la cuenta de donde salió el dinero.
+
 ## 0.22.0 · 2026-12-22
 
 ### Nuevo

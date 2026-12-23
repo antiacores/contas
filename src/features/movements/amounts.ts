@@ -21,12 +21,19 @@ export function signedAmount(movement: Movement, accountId?: string): number {
   }
 }
 
+// Lo que entra a una tarjeta de crédito baja lo que se debe, pero no es dinero ganado:
+// es un pago, una devolución o una bonificación.
+export function isIncome(movement: Pick<Movement, 'type' | 'account_type'>): boolean {
+  return movement.type === 'ingreso' && movement.account_type !== 'credito'
+}
+
 export function movementTitle(movement: Movement): string {
   if (movement.description) return movement.description
   if (movement.category_name) return movement.category_name
   if (movement.type === 'transferencia') return 'Traspaso'
   if (movement.type === 'ajuste') return 'Ajuste de saldo'
-  return movement.type === 'ingreso' ? 'Ingreso' : 'Gasto'
+  if (movement.type === 'gasto') return 'Gasto'
+  return isIncome(movement) ? 'Ingreso' : 'Abono a tarjeta'
 }
 
 type Convert = (amount: number, currency: string | null | undefined) => number
@@ -37,12 +44,12 @@ export interface CashFlow {
   net: number
 }
 
-// Transferencias y ajustes no cuentan: no son dinero que ganaste ni gastaste.
+// Transferencias, ajustes y abonos a tarjetas no cuentan: no son dinero que ganaste ni gastaste.
 export function cashFlow(movements: Movement[], convert: Convert): CashFlow {
   let income = 0
   let expenses = 0
   for (const movement of movements) {
-    if (movement.type === 'ingreso') income += convert(movement.amount, movement.account_currency)
+    if (isIncome(movement)) income += convert(movement.amount, movement.account_currency)
     if (movement.type === 'gasto') expenses += convert(movement.amount, movement.account_currency)
   }
   return { income, expenses, net: income - expenses }

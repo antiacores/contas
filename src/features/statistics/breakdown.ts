@@ -1,4 +1,5 @@
 import { MONTH_NAMES } from '../../lib/dates'
+import { isIncome } from '../movements/amounts'
 import type { Movement } from '../movements/types'
 
 type Convert = (amount: number, currency: string | null | undefined) => number
@@ -44,7 +45,7 @@ export function monthlyTotals(movements: Movement[], convert: Convert, months = 
     const bucket = buckets.get(movement.date.slice(0, 7))
     if (!bucket) continue
     const amount = convert(movement.amount, movement.account_currency)
-    if (movement.type === 'ingreso') bucket.income += amount
+    if (isIncome(movement)) bucket.income += amount
     if (movement.type === 'gasto') bucket.expenses += amount
   }
   return Array.from(buckets.values())

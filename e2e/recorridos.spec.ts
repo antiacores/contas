@@ -330,6 +330,27 @@ test('una tarjeta se marca como pagada aunque falte una parte', async ({ page })
   await expect(dialog.getByRole('button', { name: 'Ya pagué este mes' })).toBeVisible()
 })
 
+test('un abono a una tarjeta no cuenta como ingreso y se puede pasar a traspaso', async ({ page }) => {
+  const payroll = await pesos()
+  const card = await insert('accounts', { name: 'Tarjeta', type: 'credito', initial_balance: -3000 })
+  const income = { type: 'ingreso', date: '2026-12-20' }
+  await insert('movements', { ...income, account_id: payroll, amount: 700, description: 'Quincena' })
+  await insert('movements', { ...income, account_id: card, amount: 1500 })
+  await signIn(page)
+  await page.goto('/movimientos')
+  await expect(page.getByRole('definition').first()).toHaveText('$700')
+
+  await page.getByText('Abono a tarjeta').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Pasar a traspaso' }).click()
+  await expect(dialog.getByLabel('Sale de')).toHaveValue(payroll)
+  await expect(dialog.getByLabel('Llega a')).toHaveValue(card)
+  await save(page, 'Guardar')
+  await expect(page.getByText('Traspaso guardado')).toBeVisible()
+  await expectBalance(page, 'Nómina', '$4,200.00')
+  await expectBalance(page, 'Tarjeta', '-$1,500.00')
+})
+
 test('apartar dinero en un ahorro lo descuenta de la cuenta', async ({ page }) => {
   await pesos()
   const goal = await insert('goals', { name: 'Viaje', target_amount: 2000 })
