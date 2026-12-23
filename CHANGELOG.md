@@ -2,6 +2,12 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.23.0 · 2026-12-22
+
+### Cambiado
+
+- Inicio muestra los tres presupuestos con más movimientos en el mes, de más a menos. Antes mostraba los más cercanos a su límite; ahora eso solo desempata.
+
 ## 0.22.1 · 2026-12-22
 
 ### Corregido

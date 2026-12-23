@@ -189,3 +189,10 @@
 - **Decisión:** Un movimiento de tipo ingreso en una tarjeta de crédito baja lo que se debe, pero no suma en los ingresos. Tampoco resta de los gastos.
 - **Motivo:** Es un pago con dinero que ya se contó al recibirlo, o que puso otra persona directo en la tarjeta. Las devoluciones y bonificaciones tampoco son dinero ganado.
 - **Cómo registrarlo:** si lo pagó otra persona, como ingreso en la tarjeta: ninguna cuenta propia baja. Si salió de una cuenta propia, como traspaso. La app ofrece el cambio, pero no lo hace sola porque no sabe quién pagó.
+
+## D-027 · Inicio muestra los presupuestos más usados
+
+- **Fecha:** 2026-12-22
+- **Decisión:** De los presupuestos, Inicio enseña los tres cuya categoría tiene más gastos registrados en el mes. Si empatan, va primero el más cerca de su límite.
+- **Motivo:** Antía quiere ver a la mano las categorías que usa todos los días. Antes salían los más apretados, y un pago único como la renta ocupaba el primer lugar todo el mes.
+- **Consecuencia:** un presupuesto rebasado con pocos movimientos puede no verse en Inicio; sigue en Presupuestos.
