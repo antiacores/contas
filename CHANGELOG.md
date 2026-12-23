@@ -7,7 +7,7 @@ Sigue [Semantic Versioning](https://semver.org/lang/es/).
 ### Corregido
 
 - Un abono a una tarjeta de crédito ya no cuenta como ingreso en Inicio, Movimientos, Estadísticas ni en el reporte PDF, aunque se haya registrado como ingreso o venga de un CSV.
-- Al registrar o editar uno de esos abonos, "Pasar a traspaso" lo resta también de la cuenta de donde salió el dinero.
+- Si otra persona paga tu tarjeta, regístralo como ingreso en la tarjeta: baja lo que debes sin tocar tus cuentas. Si lo pagaste tú, "Pasar a traspaso" lo resta también de tu cuenta.
 
 ## 0.22.0 · 2026-12-22
 

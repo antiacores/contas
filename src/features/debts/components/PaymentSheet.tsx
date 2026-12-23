@@ -51,7 +51,7 @@ export function PaymentSheet({ debt, card, onClose }: PaymentSheetProps) {
           <p className="text-[13px] text-muted">
             {mode === 'aparte'
               ? `Pasa el dinero de ${debt.account_name} a ${card.name}.`
-              : `Solo baja lo que te falta aquí. El pago completo de ${card.name} regístralo como traspaso.`}
+              : `Solo baja lo que te falta aquí, sin mover tus cuentas. El pago de ${card.name} regístralo aparte.`}
           </p>
         </div>
       )}

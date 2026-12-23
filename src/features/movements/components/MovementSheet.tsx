@@ -134,7 +134,8 @@ function MovementForm({
   const alreadyCharged = movement?.type === 'gasto' && movement.account_id === account.id ? movement.amount : 0
   const afterCharge = credit === null ? null : credit + alreadyCharged - (parseAmount(amount) ?? 0)
 
-  // Un abono a la tarjeta casi siempre sale de otra cuenta propia: como traspaso, baja en las dos.
+  // Un abono puede pagarlo otra persona directo a la tarjeta: se queda así y no toca
+  // ninguna cuenta. Si salió de una cuenta propia, como traspaso baja en las dos.
   const isCardPayment = type === 'ingreso' && account.type === 'credito'
   const payers = accounts.filter((item) => item.type !== 'credito')
   const payer = payers.find((item) => item.currency === account.currency) ?? payers[0]
@@ -307,7 +308,7 @@ function MovementForm({
         <div className="flex flex-col items-start gap-3 rounded-input bg-sunken p-4">
           <p className="text-[13px] text-soft">
             Baja lo que debes en {account.name} y no cuenta como ingreso.
-            {payer && ' Si el dinero salió de otra cuenta tuya, pásalo a traspaso para que también baje ahí.'}
+            {payer && ' Si lo pagó otra persona, déjalo así. Si salió de una cuenta tuya, pásalo a traspaso.'}
           </p>
           {payer && (
             <Button variant="secondary" size="sm" onClick={changeToTransfer}>

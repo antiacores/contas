@@ -340,6 +340,11 @@ test('un abono a una tarjeta no cuenta como ingreso y se puede pasar a traspaso'
   await page.goto('/movimientos')
   await expect(page.getByRole('definition').first()).toHaveText('$700')
 
+  // Si lo pagó otra persona se queda así: baja la tarjeta y ninguna otra cuenta.
+  await expectBalance(page, 'Tarjeta', '-$1,500.00')
+  await expectBalance(page, 'Nómina', '$5,700.00')
+
+  await page.goto('/movimientos')
   await page.getByText('Abono a tarjeta').click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Pasar a traspaso' }).click()

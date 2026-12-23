@@ -61,7 +61,8 @@ export function NextCardPayment({ card, currency }: { card: CardSchedule; curren
             Ya pagué este mes
           </Button>
           <p className="text-[13px] text-muted">
-            Aunque hayas dado solo el mínimo. Registra tu abono como traspaso: lo que falte se suma al siguiente pago.
+            Aunque haya sido solo el mínimo: lo que falte se suma al siguiente pago. Registra el abono como traspaso si
+            salió de tu cuenta, o como ingreso en la tarjeta si lo pagó otra persona.
           </p>
         </>
       )}
