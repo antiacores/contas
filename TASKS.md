@@ -25,6 +25,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Colores por persona (0.22.0)
 - [x] Los abonos a tarjetas no cuentan como ingreso (0.22.1)
 - [x] Presupuestos de Inicio según su uso en el mes (0.23.0)
+- [x] Importar el estado de cuenta en PDF (0.25.0)
 
 ## Fase 10 · Versión 1.0
 
@@ -33,6 +34,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 ## Necesitan cambios en la base de datos
 
 - [ ] Hora en los movimientos
+- [ ] Importar movimientos anteriores a la cuenta sin mover su saldo
 
 ## Después
 
