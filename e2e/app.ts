@@ -42,7 +42,7 @@ export async function insert(table: string, row: object, userId = ANA): Promise<
 }
 
 // Al borrarlas se borra también lo que depende de ellas: movimientos, pagos y presupuestos.
-const TABLES = ['debts', 'subscriptions', 'goals', 'categories', 'accounts']
+const TABLES = ['debts', 'subscriptions', 'goals', 'categories', 'accounts', 'wallet_payments']
 
 export async function signIn(page: Page, userId = ANA) {
   const user = { id: userId, aud: 'authenticated', email: 'prueba@example.com', user_metadata: {}, app_metadata: {} }
@@ -75,6 +75,7 @@ export const test = base.extend({
   page: async ({ page }, runTest) => {
     for (const userId of [ANA, BETO]) {
       for (const table of TABLES) await api(userId, 'DELETE', `${table}?id=not.is.null`)
+      await api(userId, 'DELETE', 'wallet_access?user_id=not.is.null')
       // Los ajustes no se pueden borrar; se dejan los colores de siempre.
       await api(userId, 'PATCH', 'user_settings?user_id=not.is.null', {
         background_color: null,

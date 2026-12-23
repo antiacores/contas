@@ -22,6 +22,7 @@ import { MovementRow } from '../movements/components/MovementRow'
 import { useMovements } from '../movements/useMovements'
 import { upcomingPayments } from '../payments/upcoming'
 import { useScheduledPayments } from '../payments/useScheduledPayments'
+import { PendingPayments } from '../wallet/components/PendingPayments'
 import { FirstSteps } from './components/FirstSteps'
 import { calculateNetWorth, type NetWorth } from './netWorth'
 
@@ -78,6 +79,7 @@ export function DashboardPage() {
               )
             )}
             <MissingRatesNote currencies={rates.missing} />
+            <PendingPayments />
 
             {month.loading || rates.loading ? (
               <Skeleton className="h-32" />

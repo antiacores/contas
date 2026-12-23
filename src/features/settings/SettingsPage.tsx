@@ -78,6 +78,19 @@ export function SettingsPage() {
         </Card>
       </Section>
 
+      <Section title="Registro automático">
+        <ListCard>
+          <li>
+            <RowLink
+              to="/configuracion/apple-pay"
+              title="Pagos con Apple Pay"
+              subtitle="Se anotan solos al pagar con tu iPhone"
+              value={<ChevronRight size={18} aria-hidden="true" className="text-muted" />}
+            />
+          </li>
+        </ListCard>
+      </Section>
+
       <Section title="Acceso">
         <ListCard>
           <li>
