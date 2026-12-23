@@ -167,6 +167,37 @@ describe('tarjeta de crédito', () => {
     expect(owner).toEqual({ bank: 'klar', isCredit: true })
   })
 
+  it('en Nu, no cuenta el saldo anterior que se quita y se vuelve a poner', async () => {
+    const day = (text: string, amount: string): Cell[] => [
+      [48, '26 OCT 2026'],
+      [108, '27 OCT 2026'],
+      [200, text],
+      [500, amount],
+    ]
+    const { table, matchesTotals } = await read([
+      [[308, 'Fecha de corte: 15 NOV 2026']],
+      day('Saldo revolvente | RFC: S.I.', '+$700.00'),
+      day('Crédito de saldo revolvente | RFC: S.I.', '-$700.00'),
+      day('Intereses ordinarios | RFC: S.I.', '+$30.00'),
+      day('TIENDA | RFC: AAA010101AA1', '+$20.00'),
+      day('¡Gracias por tu pago! | RFC: S.I.', '-$90.00'),
+      [
+        [399, 'Total de cargos'],
+        [523, '$20.00'],
+      ],
+      [
+        [399, 'Total de abonos'],
+        [501, '-$790.00'],
+      ],
+    ])
+    expect(table.rows.map((row) => row.slice(1, 3))).toEqual([
+      ['Intereses ordinarios', '30.00'],
+      ['TIENDA', '20.00'],
+      ['¡Gracias por tu pago!', '-90.00'],
+    ])
+    expect(matchesTotals).toBe(true)
+  })
+
   it('avisa si lo leído no suma los totales del banco', async () => {
     const wrong = CREDIT.map((cells) => cells.map(([x, text]): Cell => [x, text.replace('$410.00', '$999.99')]))
     expect((await read(wrong)).matchesTotals).toBe(false)
@@ -256,6 +287,49 @@ describe('cuenta de débito', () => {
       ['2027-01-11', 'Depósito', '50.00'],
     ])
     expect(table.positiveIs).toBe('ingreso')
+  })
+
+  it('en Nu, deja fuera las Cajitas y agrega los rendimientos', async () => {
+    const day = (date: string, text: string, amount: string): Cell[] => [
+      [56, date],
+      [136, text],
+      [490, amount],
+    ]
+    const { table, internal, matchesTotals, owner } = await read([
+      [[48, 'Cuenta Nu México']],
+      [[402, 'Periodo: del 01 al 30 nov 2026']],
+      [
+        [58, 'Depósitos'],
+        [485, '+$800.00'],
+      ],
+      [
+        [58, 'Gastos'],
+        [485, '-$350.00'],
+      ],
+      [
+        [58, 'Dinero generado este mes'],
+        [509, '$3.10'],
+      ],
+      day('22 NOV 2026', 'Pago a tu tarjeta de crédito Nu', '-$350.00'),
+      day('22 NOV 2026', 'Retiro de Cajita: Viaje', '+$450.00'),
+      day('16 NOV 2026', 'ANA EJEMPLO regalo', '+$800.00'),
+      [[136, 'Depósito SPEI, Hora: 15:23:55, Recibido de BBVA MEXICO. Del cliente ANA']],
+      // Nu a veces parte la fecha y la deja en dos renglones.
+      [[56, '08 NOV']],
+      [
+        [136, 'Retiro de Cajita: Viaje'],
+        [490, '+$20.00'],
+      ],
+      [[56, '2026']],
+    ])
+    expect(table.rows.map((row) => row.slice(0, 3))).toEqual([
+      ['2026-11-22', 'Pago a tu tarjeta de crédito Nu', '-350.00'],
+      ['2026-11-16', 'ANA EJEMPLO regalo · SPEI recibido de BBVA MEXICO', '800.00'],
+      ['2026-11-30', 'Rendimientos', '3.10'],
+    ])
+    expect(internal).toBe(2)
+    expect(matchesTotals).toBe(true)
+    expect(owner).toEqual({ bank: 'nu', isCredit: false })
   })
 
   it('no toma por movimientos los saldos ni las fechas de pago', async () => {

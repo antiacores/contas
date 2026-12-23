@@ -9,6 +9,7 @@ export interface ImportFile {
   table: Table
   accountId: string // la cuenta que parece ser; vacío si no se sabe
   installments: number
+  internal: number
   matchesTotals: boolean | null
 }
 
@@ -38,7 +39,13 @@ function readCsvFile(bytes: ArrayBuffer, accounts: Account[]): ImportFile {
   const table = readTable(parseCsv(decodeText(bytes)))
   if (table.rows.length === 0) throw new FileError('El archivo no tiene movimientos.')
   // Con una sola cuenta no hay nada que elegir.
-  return { table, accountId: accounts.length === 1 ? accounts[0].id : '', installments: 0, matchesTotals: null }
+  return {
+    table,
+    accountId: accounts.length === 1 ? accounts[0].id : '',
+    installments: 0,
+    internal: 0,
+    matchesTotals: null,
+  }
 }
 
 async function readPdfFile(bytes: ArrayBuffer, accounts: Account[], password?: string): Promise<ImportFile> {
@@ -53,12 +60,12 @@ async function readPdfFile(bytes: ArrayBuffer, accounts: Account[], password?: s
   if (lines.length === 0) {
     throw new FileError('Ese PDF es una imagen y no se puede leer. Descarga el original desde la app de tu banco.')
   }
-  const { table, installments, matchesTotals } = readStatement(lines)
+  const { table, installments, internal, matchesTotals } = readStatement(lines)
   if (table.rows.length === 0) throw new FileError('No encontramos movimientos en ese PDF.')
 
   const owner = findOwner(lines)
   const matching = accounts.filter(
     ({ bank, type }) => bank !== null && bank === owner.bank && (type === 'credito') === owner.isCredit,
   )
-  return { table, accountId: matching.length === 1 ? matching[0].id : '', installments, matchesTotals }
+  return { table, accountId: matching.length === 1 ? matching[0].id : '', installments, internal, matchesTotals }
 }

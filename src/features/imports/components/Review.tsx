@@ -45,7 +45,7 @@ interface ReviewProps {
 }
 
 export function Review({ file, accounts, categories, existing, onCancel, onSaved }: ReviewProps) {
-  const { table, installments, matchesTotals } = file
+  const { table, installments, internal, matchesTotals } = file
   const accountsById = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts])
   const categoriesById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories])
   const [options, setOptions] = useState<ImportOptions>(() => ({
@@ -247,6 +247,10 @@ export function Review({ file, accounts, categories, existing, onCancel, onSaved
                 : `No agregamos ${count(installments)} compras a meses: `}
               ya cuentan en el saldo de tu tarjeta. Llévalas en Deudas.
             </Note>
+          )}
+
+          {internal > 0 && (
+            <Note>No agregamos lo que moviste entre tu cuenta y tus Cajitas: sigue siendo el mismo dinero.</Note>
           )}
 
           {plan.unknownCategories.length > 0 && (

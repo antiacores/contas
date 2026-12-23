@@ -14,6 +14,7 @@ export type Line = Word[]
 export interface Statement {
   table: Table
   installments: number // compras a meses que trae el archivo y no se importan
+  internal: number // idas y vueltas a las Cajitas de Nu, que tampoco se importan
   // false: lo leído no suma lo mismo que los totales del banco; null: el archivo no los trae
   matchesTotals: boolean | null
 }
@@ -215,11 +216,20 @@ const CLOSING_LINE = /^(saldo|total|subtotal)\b/
 // BBVA, "CONCEPTO: flores" en Banamex. Dice más que "PAGO CUENTA DE TERCERO".
 const CONCEPT = /^(?:BNET \d+ ?|\d{7})(\D.*?) Referencia\b|^CONCEPTO: *(\S.*)$/i
 
+// Nu escribe el nombre de la persona arriba y el banco abajo.
+const SPEI_BANK = /\b(Enviado a|Recibido de) ([^.]{2,30})\./i
+
+// El dinero de una Cajita sigue siendo parte de la cuenta: su total la incluye.
+const NU_BOX = /^(retiro|deposito) (de|en) cajita\b/
+
 // La mensualidad de una compra que ya está en el saldo: "04 DE 06 MUEBLERIA" en BBVA,
 // "HOTEL 002 de 003" en Banamex.
 const MONTHLY_SHARE = /^\d{1,3} de \d{1,3} | \d{1,3} de \d{1,3}$/
 
 // En las tarjetas, los intereses del periodo solo vienen en el resumen.
+// Nu hace lo mismo con lo que gana la cuenta.
+const EARNINGS = /^dinero generado este mes$/
+
 const SUMMARY_CHARGES: [RegExp, string][] = [
   [/\bmonto de intereses$/, 'Intereses'],
   [/\biva de intereses y comisiones$/, 'IVA de intereses y comisiones'],
@@ -237,6 +247,7 @@ interface Row {
 
 function cleanDescription(words: Word[]): string {
   return textOf(words)
+    .replace(/\s*\|\s*RFC:.*$/i, '')
     .replace(/\s*;?\s*tarjeta digital\b.*$/i, '')
     .replace(/^(DLO|STR|MERPAGO|MERCADOPAGO|PAYU|CLIP|SQ|SUMUP|CONEKTA|OPENPAY|ZETTLE) ?\* ?/i, '') // quien procesó el cobro
     .replace(/^\d{1,2}:\d{2}(:\d{2})?( ?(am|pm|hrs?))?\b\.?/i, '') // la hora
@@ -259,7 +270,8 @@ export function readStatement(lines: Line[]): Statement {
   let inInstallments = false
   let installments = 0
   const monthlyShares: Row[] = []
-  const totals: { charges?: number; credits?: number; net?: number } = {}
+  const totals: Totals = {}
+  let carriedOver = 0
   const summary: Row[] = []
   let open: Row | null = null // último renglón, por si su monto o descripción siguen abajo
 
@@ -280,12 +292,16 @@ export function readStatement(lines: Line[]): Statement {
         const before = normalizeText(textOf(line.slice(0, found.start)))
         const cents = Math.round(Math.abs(found.value) * 100)
         // Un estado de cuenta con varias tarjetas trae un total por cada una.
-        if (/\btotal (de |importe )?cargos$|^retiros y cargos$/.test(before))
+        if (/\btotal (de |importe )?cargos$|^(retiros y cargos|gastos)$/.test(before))
           totals.charges = (totals.charges ?? 0) + cents
-        if (/\btotal (de |importe )?abonos$|^depositos y abonos$/.test(before))
+        if (/\btotal (de |importe )?abonos$|^depositos( y abonos)?$/.test(before))
           totals.credits = (totals.credits ?? 0) + cents
         // Klar da uno solo: cargos menos pagos.
         if (/^total de transacciones\b/.test(before)) totals.net = Math.round(found.value * 100)
+        if (EARNINGS.test(before) && !summary.some((row) => row.description === 'Rendimientos')) {
+          const amount: Amount = { ...found, sign: '+' }
+          summary.push({ date: limit, description: 'Rendimientos', amount, column: 'amount', detailLines: 0 })
+        }
         const charge = SUMMARY_CHARGES.find(([name]) => name.test(before))
         if (charge && found.sign === '+' && !summary.some((row) => row.description === charge[1])) {
           summary.push({ date: limit, description: charge[1], amount: found, column: 'amount', detailLines: 0 })
@@ -321,6 +337,8 @@ export function readStatement(lines: Line[]): Statement {
         }
         continue
       }
+      const bank = open.description.includes(' · ') ? null : SPEI_BANK.exec(textOf(line))
+      if (bank) open.description = `${open.description} · SPEI ${bank[1].toLowerCase()} ${bank[2]}`
       if (needsAmount && amounts.length > 0) takeAmount(open, amounts)
       if (open.description === '') {
         open.description = cleanDescription(amounts.length > 0 ? line.slice(0, amounts[0].start) : line)
@@ -340,6 +358,11 @@ export function readStatement(lines: Line[]): Statement {
     const words = restAmounts.length > 0 ? rest.slice(0, restAmounts[0].start) : rest
     const description = cleanDescription(words)
     if (NOT_A_MOVEMENT.test(normalizeText(description))) continue
+    // Nu quita el saldo anterior y lo vuelve a poner: dos renglones que se anulan.
+    if (/^credito de saldo\b/.test(normalizeText(description))) {
+      carriedOver += Math.round(Math.abs(restAmounts[0]?.value ?? 0) * 100)
+      continue
+    }
 
     // Monto original, saldo y mensualidad: es el resumen de una compra a meses.
     const isInstallment = readAmounts(rest).length >= 2 && /\b\d{1,2} (de|\/) \d{1,2}\b/.test(textOf(rest))
@@ -357,25 +380,17 @@ export function readStatement(lines: Line[]): Statement {
     open = row
   }
 
-  const complete = rows.filter((row) => row.amount !== null && row.amount.value !== 0)
-  // En centavos: sumar pesos con decimales acumula errores.
-  const read = { charges: 0, credits: 0 }
-  for (const { amount, column } of [...complete, ...monthlyShares]) {
-    const isCredit = column === 'deposit' || (column === 'amount' && amount?.sign === '-')
-    read[isCredit ? 'credits' : 'charges'] += Math.round(Math.abs(amount?.value ?? 0) * 100)
-  }
-  const hasInterest = complete.some((row) =>
-    /\b(interes|intereses|comision|iva)\b/.test(normalizeText(row.description)),
-  )
-  if (!hasInterest) complete.push(...summary.filter((row) => row.amount!.value > 0))
-  let matchesTotals: boolean | null = null
-  if (totals.charges !== undefined && totals.credits !== undefined) {
-    matchesTotals = totals.charges === read.charges && totals.credits === read.credits
-  } else if (totals.net !== undefined) matchesTotals = Math.abs(totals.net) === Math.abs(read.charges - read.credits)
+  const withAmount = rows.filter((row) => row.amount !== null && row.amount.value !== 0)
+  const complete = withAmount.filter((row) => !NU_BOX.test(normalizeText(row.description)))
+  const internal = withAmount.length - complete.length
+  const isInterest = (row: Row) => /\b(interes|intereses|comision|iva)\b/.test(normalizeText(row.description))
+  const matchesTotals = compareTotals([...complete, ...monthlyShares], totals, isInterest, carriedOver)
+  if (!complete.some(isInterest)) complete.push(...summary.filter((row) => row.amount!.value > 0))
   return {
     table: toTable(mergePayments(complete)),
     // La misma compra sale en el resumen a meses y como mensualidad.
     installments: Math.max(installments, monthlyShares.length),
+    internal,
     matchesTotals,
   }
 }
@@ -391,6 +406,39 @@ function mergePayments(rows: Row[]): Row[] {
     else merged.push({ ...row })
   }
   return merged
+}
+
+interface Totals {
+  charges?: number
+  credits?: number
+  net?: number
+}
+
+// Todo en centavos: sumar pesos con decimales acumula errores.
+function compareTotals(
+  rows: Row[],
+  totals: Totals,
+  isInterest: (row: Row) => boolean,
+  carriedOver: number,
+): boolean | null {
+  const read = { charges: 0, credits: 0, interest: 0 }
+  for (const row of rows) {
+    const cents = Math.round(Math.abs(row.amount?.value ?? 0) * 100)
+    const isCredit = row.column === 'deposit' || (row.column === 'amount' && row.amount?.sign === '-')
+    read[isCredit ? 'credits' : 'charges'] += cents
+    if (!isCredit && isInterest(row)) read.interest += cents
+  }
+  if (totals.charges !== undefined && totals.credits !== undefined) {
+    // Con signos no se sabe cuál es cuál: en una tarjeta el cargo suma y en una cuenta resta.
+    const sorted = (a: number, b: number) => [a, b].sort((x, y) => x - y).join()
+    const expected = sorted(totals.charges, totals.credits)
+    return (
+      expected === sorted(read.charges, read.credits) ||
+      // El total de cargos de Nu no cuenta los intereses, y el de abonos sí el saldo anterior.
+      expected === sorted(read.charges - read.interest, read.credits + carriedOver)
+    )
+  }
+  return totals.net === undefined ? null : Math.abs(totals.net) === Math.abs(read.charges - read.credits)
 }
 
 function toTable(rows: Row[]): Table {
@@ -430,7 +478,7 @@ export const BANK_NAMES: Record<string, RegExp> = {
   scotiabank: /\bscotiabank\b/,
   inbursa: /\binbursa\b/,
   azteca: /\bbanco azteca\b/,
-  nu: /\bnu mexico\b|\bnu\.com\.mx\b|\bnubank\b/,
+  nu: /\bnu mexico\b|\btarjeta de credito nu\b|\bnu\.com\.mx\b|\bnubank\b/,
   klar: /\bklar\b/,
   falabella: /\bfalabella\b/,
 }
@@ -441,10 +489,11 @@ export interface StatementOwner {
 }
 
 export function findOwner(lines: Line[]): StatementOwner {
-  // Sin los renglones con monto: ahí aparecen otros bancos, por los traspasos.
+  // Sin los renglones con monto ni el detalle de los traspasos: ahí salen otros bancos.
   const text = lines
     .filter((line) => readAmounts(line).length === 0)
     .map((line) => normalizeText(textOf(line)))
+    .filter((line) => !/\bspei\b/.test(line))
     .join('\n')
   const mentions = Object.entries(BANK_NAMES)
     .map(([bank, name]) => ({ bank, count: text.match(new RegExp(name, 'g'))?.length ?? 0 }))
