@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for archivo in supabase/tests/entorno.sql supabase/migrations/*.sql supabase/tests/pagos.sql supabase/tests/traspasos.sql supabase/tests/comprobantes.sql supabase/tests/deudas_en_tarjeta.sql supabase/tests/corte_y_pago.sql; do
+          for archivo in supabase/tests/entorno.sql supabase/migrations/*.sql supabase/tests/pagos.sql supabase/tests/traspasos.sql supabase/tests/comprobantes.sql supabase/tests/deudas_en_tarjeta.sql supabase/tests/corte_y_pago.sql supabase/tests/colores.sql; do
             echo "$archivo"
             psql "$DATABASE_URL" --quiet --set ON_ERROR_STOP=1 --file "$archivo"
           done
