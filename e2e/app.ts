@@ -75,6 +75,12 @@ export const test = base.extend({
   page: async ({ page }, runTest) => {
     for (const userId of [ANA, BETO]) {
       for (const table of TABLES) await api(userId, 'DELETE', `${table}?id=not.is.null`)
+      // Los ajustes no se pueden borrar; se dejan los colores de siempre.
+      await api(userId, 'PATCH', 'user_settings?user_id=not.is.null', {
+        background_color: null,
+        text_color: null,
+        accent_color: null,
+      })
     }
     await prepare(page)
     await runTest(page)

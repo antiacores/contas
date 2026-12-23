@@ -439,3 +439,62 @@ test('una categoría sugiere su icono, se puede cambiar y se ve en los movimient
   await expect(page.getByText('Categoría actualizada')).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'Viajes' }).locator('.lucide-plane')).toBeVisible()
 })
+
+const canvasColor = (page: Page) =>
+  page.evaluate<string>(`getComputedStyle(document.documentElement).getPropertyValue('--color-canvas')`)
+
+test('cada persona tiene sus colores, en claro y en oscuro', async ({ page, browser }) => {
+  await signIn(page, ANA)
+  await page.goto('/configuracion/colores')
+  await expect(page.getByRole('button', { name: 'Original' })).toHaveAttribute('aria-pressed', 'true')
+  const neutral = await canvasColor(page)
+
+  const saved = page.waitForResponse((response) => response.url().includes('user_settings') && response.ok())
+  await page.getByRole('button', { name: 'Lavanda' }).click()
+  expect(await canvasColor(page)).toBe('#eeeafc')
+  await saved
+  await page.getByText('Oscuro', { exact: true }).click()
+  const dark = await canvasColor(page)
+  expect(['#eeeafc', '#1b1917']).not.toContain(dark)
+
+  // Al volver a abrir ya están puestos, antes de que responda la cuenta.
+  await page.route(`${API_URL}/rest/v1/user_settings*`, () => undefined)
+  await page.reload()
+  expect(await canvasColor(page)).toBe(dark)
+
+  // En otro dispositivo llegan desde la cuenta; otra persona sigue con los neutros.
+  for (const [userId, expected] of [
+    [ANA, '#eeeafc'],
+    [BETO, neutral],
+  ]) {
+    const context = await browser.newContext()
+    const other = await context.newPage()
+    await prepare(other)
+    await signIn(other, userId)
+    const loaded = other.waitForResponse((response) => response.url().includes('user_settings'))
+    await other.goto('http://localhost:5199/configuracion')
+    await loaded
+    await expect.poll(() => canvasColor(other)).toBe(expected)
+    await context.close()
+  }
+})
+
+test('se puede elegir cualquier color y volver a los de siempre', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/configuracion/colores')
+  const neutral = await canvasColor(page)
+  await page.getByLabel('Fondo').fill('#ffd6e7')
+  expect(await canvasColor(page)).toBe('#ffd6e7')
+  await page.getByRole('button', { name: 'Original' }).click()
+  expect(await canvasColor(page)).toBe(neutral)
+})
+
+test('si los colores no se guardan, regresan los de antes', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/configuracion/colores')
+  const neutral = await canvasColor(page)
+  await page.route(`${API_URL}/rest/v1/user_settings*`, (route) => route.abort())
+  await page.getByRole('button', { name: 'Menta' }).click()
+  await expect(page.getByText(/No se pudieron guardar|conexión/)).toBeVisible()
+  expect(await canvasColor(page)).toBe(neutral)
+})

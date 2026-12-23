@@ -17,7 +17,7 @@ Metas: registrar un gasto en menos de 5 segundos, encontrar un movimiento en men
 
 - **Textos de la app, comentarios y documentación en español**, con palabras sencillas. Los nombres en el código van en inglés, como el resto del repositorio.
 - **Celular primero**, a 390 px y también a 320 px; después escritorio.
-- **Colores por su papel** (`bg-surface`, `text-muted`), definidos en `src/styles/index.css`. Nunca hexadecimales en las pantallas: se rompería el modo oscuro. Única excepción: el color que la persona elige para una categoría.
+- **Colores por su papel** (`bg-surface`, `text-muted`), definidos en `src/styles/index.css`. Nunca hexadecimales en las pantallas: se rompería el modo oscuro. Únicas excepciones: el color que la persona elige para una categoría y las muestras de la pantalla Colores. Un color nuevo en `index.css` se agrega también en `src/lib/colors/palette.ts` (D-025).
 - **No redefinir `--spacing-N`** de Tailwind (D-002).
 - **Fechas** solo con `src/lib/dates.ts`; nunca `toISOString()` para obtener un día (D-003).
 - **Dinero** solo con `src/lib/format.ts`. Para sumar cuentas, convertir antes con `useCurrencyRates`.

@@ -173,3 +173,12 @@
 - **Decisión:** `paid_through` guarda la fecha límite del pago que la persona dio por hecho. Mientras no llegue la siguiente, la tarjeta no sale en los pagos pendientes, aunque se haya abonado solo una parte.
 - **Lo que falta:** no se perdona ni se esconde. Sigue en el saldo y se suma al siguiente pago.
 - **Alternativa descartada:** quitarla sola al detectar un abono; quien paga en dos partes dejaría de ver lo que le falta.
+
+## D-025 · Cada persona elige tres colores y Contas calcula el resto
+
+- **Fecha:** 2026-12-22
+- **Decisión:** `user_settings` guarda el color del fondo, de la letra y de los botones. Con ellos, `src/lib/colors/palette.ts` calcula toda la paleta, en claro y en oscuro. Vacíos, se ven los neutros de `index.css`, que son los predeterminados.
+- **Siempre se lee:** se respeta el tono elegido, pero su luz se ajusta hasta tener contraste 4.5 sobre cualquier fondo de la app. Las pruebas lo revisan con combinaciones malas a propósito, como amarillo sobre blanco.
+- **Qué no cambia:** los tonos de éxito, aviso y error, porque significan algo, y el PDF.
+- **Dónde se guarda:** los colores van en la cuenta, porque son de la persona. Claro u oscuro sigue en el dispositivo (D-008), que además guarda una copia de los colores para abrir sin un destello neutro; se borra al cerrar sesión.
+- **Alternativa descartada:** elegir por separado los colores del modo oscuro; duplica las decisiones y casi nadie las afinaría.

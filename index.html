@@ -11,11 +11,21 @@
     <meta name="description" content="Contas — tus finanzas, en orden." />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <script>
-      // Aplica el tema guardado antes de pintar (ver src/lib/theme.ts).
+      // Aplica el tema y los colores guardados antes de pintar (ver src/lib/theme.ts y
+      // src/lib/colors/store.ts).
       ;(function () {
         var theme = localStorage.getItem('contas:theme')
         var dark = theme === 'oscuro' || (theme === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        try {
+          var css = JSON.parse(localStorage.getItem('contas:colors')).css
+          var style = document.createElement('style')
+          style.id = 'colores'
+          style.textContent = css
+          document.head.append(style)
+        } catch (error) {
+          // Sin colores propios: se quedan los neutros.
+        }
         if (dark) document.querySelector('meta[name="theme-color"]').content = '#1b1917'
       })()
     </script>
