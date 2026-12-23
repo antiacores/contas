@@ -182,3 +182,10 @@
 - **Qué no cambia:** los tonos de éxito, aviso y error, porque significan algo, y el PDF.
 - **Dónde se guarda:** los colores van en la cuenta, porque son de la persona. Claro u oscuro sigue en el dispositivo (D-008), que además guarda una copia de los colores para abrir sin un destello neutro; se borra al cerrar sesión.
 - **Alternativa descartada:** elegir por separado los colores del modo oscuro; duplica las decisiones y casi nadie las afinaría.
+
+## D-026 · Lo que entra a una tarjeta no es un ingreso
+
+- **Fecha:** 2026-12-22
+- **Decisión:** Un movimiento de tipo ingreso en una tarjeta de crédito baja lo que se debe, pero no suma en los ingresos. Tampoco resta de los gastos.
+- **Motivo:** Es un pago con dinero que ya se contó al recibirlo, o que puso otra persona directo en la tarjeta. Las devoluciones y bonificaciones tampoco son dinero ganado.
+- **Cómo registrarlo:** si lo pagó otra persona, como ingreso en la tarjeta: ninguna cuenta propia baja. Si salió de una cuenta propia, como traspaso. La app ofrece el cambio, pero no lo hace sola porque no sabe quién pagó.

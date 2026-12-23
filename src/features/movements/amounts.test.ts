@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cashFlow, groupByDay, searchMovements, signedAmount } from './amounts'
+import { monthlyTotals } from '../statistics/breakdown'
+import { cashFlow, groupByDay, movementTitle, searchMovements, signedAmount } from './amounts'
 import type { Movement } from './types'
 
 function movement(data: Partial<Movement>): Movement {
@@ -57,6 +58,24 @@ describe('cashFlow', () => {
       convert,
     )
     expect(flow).toEqual({ income: 1000, expenses: 200, net: 800 })
+  })
+})
+
+describe('abonos a una tarjeta', () => {
+  const payment = movement({ type: 'ingreso', amount: 1500, account_type: 'credito' })
+  const salary = movement({ type: 'ingreso', amount: 1000, account_type: 'nomina' })
+
+  it('no cuentan como ingreso', () => {
+    expect(cashFlow([payment, salary], convert)).toEqual({ income: 1000, expenses: 0, net: 1000 })
+    const [month] = monthlyTotals([payment, salary], convert, 1, new Date(2026, 11, 21))
+    expect(month.income).toBe(1000)
+  })
+
+  it('siguen bajando lo que se debe', () => expect(signedAmount(payment)).toBe(1500))
+
+  it('se llaman abono si no tienen descripción', () => {
+    expect(movementTitle(payment)).toBe('Abono a tarjeta')
+    expect(movementTitle(salary)).toBe('Ingreso')
   })
 })
 

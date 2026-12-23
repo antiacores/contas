@@ -23,6 +23,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Iconos en las categorías y los movimientos (0.20.0)
 - [x] Marcar una tarjeta como pagada este mes (0.21.0)
 - [x] Colores por persona (0.22.0)
+- [x] Los abonos a tarjetas no cuentan como ingreso (0.22.1)
 
 ## Fase 10 · Versión 1.0
 

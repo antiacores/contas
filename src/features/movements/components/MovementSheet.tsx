@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowRightLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AmountField, Chip, DateField, Segmented, SelectField, TextField } from '../../../components/ui/fields'
 import { buttonClass } from '../../../components/ui/buttonClass'
@@ -132,6 +133,19 @@ function MovementForm({
   // Al editar, lo que ya se había cargado a la tarjeta no cuenta dos veces.
   const alreadyCharged = movement?.type === 'gasto' && movement.account_id === account.id ? movement.amount : 0
   const afterCharge = credit === null ? null : credit + alreadyCharged - (parseAmount(amount) ?? 0)
+
+  // Un abono puede pagarlo otra persona directo a la tarjeta: se queda así y no toca
+  // ninguna cuenta. Si salió de una cuenta propia, como traspaso baja en las dos.
+  const isCardPayment = type === 'ingreso' && account.type === 'credito'
+  const payers = accounts.filter((item) => item.type !== 'credito')
+  const payer = payers.find((item) => item.currency === account.currency) ?? payers[0]
+
+  function changeToTransfer() {
+    setType('transferencia')
+    setTransferAccountId(account.id)
+    setAccountId(payer.id)
+    setReceived(null)
+  }
 
   async function handleSubmit() {
     const parsed = parseAmount(amount)
@@ -289,6 +303,21 @@ function MovementForm({
           </SelectField>
         )}
       </div>
+
+      {isCardPayment && (
+        <div className="flex flex-col items-start gap-3 rounded-input bg-sunken p-4">
+          <p className="text-[13px] text-soft">
+            Baja lo que debes en {account.name} y no cuenta como ingreso.
+            {payer && ' Si lo pagó otra persona, déjalo así. Si salió de una cuenta tuya, pásalo a traspaso.'}
+          </p>
+          {payer && (
+            <Button variant="secondary" size="sm" onClick={changeToTransfer}>
+              <ArrowRightLeft size={18} aria-hidden="true" />
+              Pasar a traspaso
+            </Button>
+          )}
+        </div>
+      )}
 
       {isExchange && (
         <AmountField

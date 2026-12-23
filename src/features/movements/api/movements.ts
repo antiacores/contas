@@ -4,7 +4,7 @@ import type { Movement, MovementInput, MovementQuery } from '../types'
 
 const SELECT_WITH_JOINS = `
   *,
-  account:accounts!movements_account_id_fkey(name, currency),
+  account:accounts!movements_account_id_fkey(name, currency, type),
   transfer_account:accounts!movements_transfer_account_id_fkey(name, currency),
   category:categories(name, color, icon),
   subscription:subscriptions(name),
@@ -18,6 +18,7 @@ function mapRow(row: any): Movement {
     ...row,
     account_name: row.account?.name,
     account_currency: row.account?.currency,
+    account_type: row.account?.type,
     transfer_account_name: row.transfer_account?.name ?? null,
     transfer_account_currency: row.transfer_account?.currency ?? null,
     category_name: row.category?.name ?? null,
