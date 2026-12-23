@@ -8,8 +8,14 @@ import { paymentDates, scheduledPayments } from './schedule'
 
 const NOW = '2026-12-22' // el corte del 16 ya cerró; se paga el 26
 
-function schedule(owed: number, debts: Debt[] = [], movements: Movement[] = [], now = NOW) {
-  const card = { id: 'nu', name: 'Nu', type: 'credito', currency: 'MXN', cutoff_day: 16, due_day: 26 }
+function schedule(
+  owed: number,
+  debts: Debt[] = [],
+  movements: Movement[] = [],
+  now = NOW,
+  paid_through: string | null = null,
+) {
+  const card = { id: 'nu', name: 'Nu', type: 'credito', currency: 'MXN', cutoff_day: 16, due_day: 26, paid_through }
   const account = { ...card, current_balance: -owed } as Account
   if (!hasCardDays(account)) throw new Error('faltan los días')
   return cardSchedule(account, debts, movements, now)
@@ -89,6 +95,22 @@ describe('aproximado de una tarjeta', () => {
 
   it('lo que no se pagó a tiempo pasa al siguiente pago', () => {
     expect(schedule(3000, [], [], '2026-12-27').next).toMatchObject({ due: '2027-01-26', amount: 3000 })
+  })
+
+  it('marcada como pagada, lo que faltó se suma al siguiente pago', () => {
+    // Debía 4,000 en este corte (con 1,000 del reloj) y abonó 1,500.
+    const { next, payment, settled, canSettle } = schedule(11500, [watch()], [], NOW, '2026-12-26')
+    expect(settled).toBe('2026-12-26')
+    expect(canSettle).toBe(false)
+    expect(next).toMatchObject({ cutoff: '2027-01-16', due: '2027-01-26', amount: 3500 })
+    expect(payment.date).toBe('2027-01-26')
+  })
+
+  it('la marca vale solo para ese pago', () => {
+    const { next, settled, canSettle } = schedule(2500, [], [], '2026-12-27', '2026-12-26')
+    expect(settled).toBeNull()
+    expect(canSettle).toBe(true)
+    expect(next).toMatchObject({ due: '2027-01-26', amount: 2500 })
   })
 
   it('sin deuda no hay nada que pagar', () => {

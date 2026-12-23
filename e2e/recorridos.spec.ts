@@ -308,6 +308,28 @@ test('una tarjeta con corte y pago dice cuánto tocará pagar', async ({ page })
   await expect(page.getByRole('link', { name: /Tarjeta .*\$1,500\.00/ })).toBeVisible()
 })
 
+test('una tarjeta se marca como pagada aunque falte una parte', async ({ page }) => {
+  await insert('accounts', { name: 'Tarjeta', type: 'credito', initial_balance: -2500, cutoff_day: 16, due_day: 26 })
+  await signIn(page)
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Tarjeta En 5 días · aproximado $2,500.00' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Ya pagué este mes' }).click()
+  await expect(dialog.getByText('Pago del 26 dic listo')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Pagarás cerca de $2,500 el 26 ene')).toBeVisible()
+  await expectBalance(page, 'Tarjeta', '-$2,500.00')
+  await page.goto('/')
+  await expect(page.getByText('Últimos movimientos')).toBeVisible()
+  await expect(page.getByText('Debes en tarjetas')).toBeVisible()
+  await expect(page.getByText('Próximos pagos')).toHaveCount(0)
+
+  await page.goto('/cuentas')
+  await page.getByText('Tarjeta', { exact: true }).click()
+  await dialog.getByRole('button', { name: 'Desmarcar' }).click()
+  await expect(dialog.getByRole('button', { name: 'Ya pagué este mes' })).toBeVisible()
+})
+
 test('apartar dinero en un ahorro lo descuenta de la cuenta', async ({ page }) => {
   await pesos()
   const goal = await insert('goals', { name: 'Viaje', target_amount: 2000 })

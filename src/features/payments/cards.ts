@@ -1,4 +1,4 @@
-import { addMonths } from '../../lib/dates'
+import { addDays, addMonths } from '../../lib/dates'
 import type { Account } from '../accounts/types'
 import type { Debt } from '../debts/types'
 import { signedAmount } from '../movements/amounts'
@@ -19,6 +19,8 @@ export interface CardSchedule {
   // La tarjeta debe menos que sus compras a meses: falta sumarlas o hay un pago sin
   // marcar en Deudas. Con esos datos no se puede calcular.
   mismatch: boolean
+  settled: string | null // fecha del pago que se marcó como hecho y aún no pasa
+  canSettle: boolean // hay algo que pagar en la fecha que sigue
   payment: ScheduledPayment
 }
 
@@ -48,7 +50,11 @@ export function cardSchedule(
   movements: Movement[],
   now: string,
 ): CardSchedule {
-  const first = cardDates(card, now)
+  // Si ya se dio por hecho el pago que sigue, se cuenta desde el siguiente. Lo que no se
+  // cubrió se suma ahí, porque sigue en lo que debe la tarjeta.
+  const upcoming = cardDates(card, now)
+  const isSettled = Boolean(card.paid_through && card.paid_through >= upcoming.due)
+  const first = isSettled ? cardDates(card, addDays(upcoming.due, 1)) : upcoming
   const cutoffAt = (index: number) => addMonths(first.cutoff, index, card.cutoff_day)
   const dueAt = (index: number) => addMonths(first.due, index, card.due_day)
 
@@ -78,11 +84,14 @@ export function cardSchedule(
   const shown = amountAt(0) > 0 || (first.cutoff >= now && amountAt(1) === 0) ? 0 : 1
   const due = dueAt(shown)
   const previous = dueAt(shown - 1)
+  const mismatch = installments.length > 0 && owedBy(1) < 0
 
   return {
     id: card.id,
     // Se compara con el segundo pago: haber pagado ya este mes no es un error.
-    mismatch: installments.length > 0 && owedBy(1) < 0,
+    mismatch,
+    settled: isSettled ? upcoming.due : null,
+    canSettle: !isSettled && !mismatch && amountAt(0) > 0,
     next: {
       cutoff: cutoffAt(shown),
       due,
@@ -101,7 +110,7 @@ export function cardSchedule(
       times: null,
       amountAt,
       approximate: true,
-      to: '/cuentas',
+      to: `/cuentas?tarjeta=${card.id}`,
     },
   }
 }

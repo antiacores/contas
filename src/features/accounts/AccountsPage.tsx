@@ -11,6 +11,7 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
 import { ListCard, Page } from '../../components/ui/layout'
 import { EmptyState, ErrorNote, ListSkeleton } from '../../components/ui/states'
@@ -27,11 +28,20 @@ export function AccountsPage() {
   const { cards } = useScheduledPayments()
   const queryClient = useQueryClient()
   const showToast = useToast()
-  const [sheet, setSheet] = useState<{ account: Account | null } | null>(null)
+  const [opened, setSheet] = useState<{ account: Account | null } | null>(null)
+  // Desde Próximos pagos se llega con la tarjeta ya abierta.
+  const [params, setParams] = useSearchParams()
+  const linked = accounts.find((account) => account.id === params.get('tarjeta'))
+  const sheet = opened ?? (linked ? { account: linked } : null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
+
+  function closeSheet() {
+    setSheet(null)
+    if (params.has('tarjeta')) setParams({}, { replace: true })
+  }
 
   async function handleDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) return
@@ -90,7 +100,7 @@ export function AccountsPage() {
         <AccountSheet
           account={sheet.account}
           card={cards.find((card) => card.id === sheet.account?.id)}
-          onClose={() => setSheet(null)}
+          onClose={closeSheet}
         />
       )}
     </Page>
