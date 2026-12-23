@@ -12,6 +12,7 @@ export type BudgetInput = Pick<Budget, 'category_id' | 'amount'>
 
 export interface BudgetWithProgress extends Budget {
   spent: number
+  movementCount: number // gastos de la categoría en el periodo
   target: number // amount, o amount x 12 si se está viendo el año completo
 }
 

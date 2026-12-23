@@ -87,6 +87,24 @@ test('registrar un gasto baja el saldo y cuenta en su presupuesto', async ({ pag
   await expect(page.getByText('Quedan $750')).toBeVisible()
 })
 
+test('Inicio muestra los presupuestos con más movimientos del mes', async ({ page }) => {
+  const account = await pesos()
+  const usage = { Renta: [900], Café: [40, 40, 40], Ropa: [], Súper: [200, 200] }
+  for (const [name, amounts] of Object.entries(usage)) {
+    const category_id = await insert('categories', { name, type: 'gasto', color: '#A7645C' })
+    await insert('budgets', { category_id, amount: 1000 })
+    for (const amount of amounts)
+      await insert('movements', { account_id: account, category_id, type: 'gasto', amount, date: '2026-12-10' })
+  }
+  await signIn(page)
+  await page.goto('/')
+  await expect(page.getByRole('progressbar')).toHaveCount(3)
+  const labels = await page
+    .getByRole('progressbar')
+    .evaluateAll((bars) => bars.map((bar) => bar.getAttribute('aria-label')))
+  expect(labels).toEqual(['Café: gastado', 'Súper: gastado', 'Renta: gastado'])
+})
+
 test('una etiqueta se guarda, se vuelve a ver y se puede buscar', async ({ page }) => {
   await pesos()
   await signIn(page)

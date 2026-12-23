@@ -12,6 +12,7 @@ import { useCurrencyRates } from '../../lib/useCurrencyRates'
 import { useAccounts } from '../accounts/useAccounts'
 import { BudgetRow } from '../budgets/components/BudgetRow'
 import { getPeriodRange } from '../budgets/dateRange'
+import { mostUsed } from '../budgets/mostUsed'
 import { currentPeriod } from '../budgets/types'
 import { useBudgets } from '../budgets/useBudgets'
 import { GoalCard } from '../goals/components/GoalCard'
@@ -45,8 +46,7 @@ export function DashboardPage() {
   const name: string = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? ''
   const totalsLoading = accounts.loading || goals.loading || settingsLoading || rates.loading
   const payments = scheduled.loading ? [] : upcomingPayments(scheduled.payments).slice(0, 4)
-  // Primero los presupuestos más apretados: son los que necesitan atención.
-  const tightest = [...budgets.budgets].sort((a, b) => b.spent / b.target - a.spent / a.target).slice(0, 3)
+  const topBudgets = mostUsed(budgets.budgets, 3)
   const error = accounts.error ?? recent.error ?? month.error
 
   return (
@@ -133,11 +133,11 @@ export function DashboardPage() {
 
             {!budgets.loading && (
               <Section title="Presupuestos" link={{ to: '/presupuestos', label: 'Ver todos' }}>
-                {tightest.length === 0 ? (
+                {topBudgets.length === 0 ? (
                   <Hint>Decide cuánto quieres gastar al mes y te diremos cuánto te queda.</Hint>
                 ) : (
                   <ListCard>
-                    {tightest.map((budget) => (
+                    {topBudgets.map((budget) => (
                       <li key={budget.id}>
                         <Link to="/presupuestos" className="block transition-colors hover:bg-sunken">
                           <BudgetRow budget={budget} />
