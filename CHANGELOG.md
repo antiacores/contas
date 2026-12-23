@@ -2,6 +2,15 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## 0.24.0 · 2026-12-22
+
+### Nuevo
+
+- Los pagos con Apple Pay se anotan solos. En Configuración → Pagos con Apple Pay están los pasos para crear, una sola vez, una automatización de Atajos en el iPhone.
+- La primera vez que llega un pago de una tarjeta, Contas pregunta de qué cuenta es y lo recuerda. Inicio avisa si hay pagos por completar.
+- Cada pago toma la categoría que le pusiste la última vez a ese comercio.
+- Cada persona tiene su propia clave, que solo sirve para anotar gastos y se puede quitar.
+
 ## 0.23.0 · 2026-12-22
 
 ### Cambiado

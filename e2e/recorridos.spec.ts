@@ -542,3 +542,57 @@ test('si los colores no se guardan, regresan los de antes', async ({ page }) => 
   await expect(page.getByText(/No se pudieron guardar|conexión/)).toBeVisible()
   expect(await canvasColor(page)).toBe(neutral)
 })
+
+// Lo que hace la automatización de Atajos: sin sesión, solo con la clave.
+async function payWithPhone(clave: string, monto: string, comercio: string, tarjeta: string): Promise<string> {
+  const response = await fetch(`${API_URL}/rpc/register_wallet_payment`, {
+    method: 'POST',
+    headers: { apikey: 'pruebas', 'content-type': 'application/json' },
+    body: JSON.stringify({ clave, monto, comercio, tarjeta }),
+  })
+  return response.text()
+}
+
+test('los pagos con Apple Pay se anotan solos', async ({ page }) => {
+  await insert('accounts', { name: 'Azul', type: 'credito', initial_balance: -100 })
+  await signIn(page)
+  await page.goto('/configuracion')
+  await page.getByRole('link', { name: 'Pagos con Apple Pay' }).click()
+  await page.getByRole('button', { name: 'Conectar mi iPhone' }).click()
+  const key = await page.getByText(/^[0-9a-f]{32}$/).innerText()
+
+  // La primera vez, Contas no sabe qué cuenta es esa tarjeta.
+  expect(await payWithPhone(key, '$85.50', 'Oxxo', 'BBVA Azul')).toContain('Abre Contas')
+  expect(await payWithPhone(key, '$14.50', 'Metro', 'BBVA Azul')).toContain('Abre Contas')
+  expect(await payWithPhone(key, 'USD 10.00', 'Hotel', 'BBVA Azul')).toContain('Abre Contas')
+  await page.goto('/')
+  await page.getByRole('link', { name: '3 pagos por completar' }).click()
+  await page.getByRole('button', { name: /Oxxo/ }).click()
+  await page.getByRole('dialog').getByRole('combobox').selectOption({ label: 'Azul' })
+  await save(page, 'Anotar gasto')
+  await expect(page.getByText('Se anota en Azul')).toBeVisible()
+
+  // Queda el de otra moneda, que pide lo que cobró el banco.
+  await expect(page.getByRole('button', { name: /Oxxo|Metro/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /Hotel/ }).click()
+  await save(page, 'Anotar gasto')
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Escribe un monto')
+  await page.getByLabel('Lo que te cobraron en MXN').fill('200')
+  await save(page, 'Anotar gasto')
+  await expect(page.getByText('Por completar')).toHaveCount(0)
+
+  // Desde ahora entra directo.
+  expect(await payWithPhone(key, '$1,000.00', 'Súper', 'BBVA Azul')).toBe('Anotado: Súper, $1,000.00 en Azul')
+  await expectBalance(page, 'Azul', '-$1,400.00')
+})
+
+test('al desconectar Apple Pay la clave deja de servir', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/configuracion/apple-pay')
+  await page.getByRole('button', { name: 'Conectar mi iPhone' }).click()
+  const key = await page.getByText(/^[0-9a-f]{32}$/).innerText()
+  await page.getByRole('button', { name: 'Desconectar' }).click()
+  await save(page, 'Desconectar')
+  await expect(page.getByRole('button', { name: 'Conectar mi iPhone' })).toBeVisible()
+  expect(await payWithPhone(key, '$10.00', 'Oxxo', 'BBVA')).toContain('no reconoce la clave')
+})
