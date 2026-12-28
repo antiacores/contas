@@ -2,6 +2,12 @@
 
 Sigue [Semantic Versioning](https://semver.org/lang/es/).
 
+## Sin publicar
+
+### Nuevo
+
+- Versión demo con datos ficticios, sin registro y sin conexión a Supabase (`npm run dev:demo`).
+
 ## 0.25.0 · 2026-12-22
 
 ### Nuevo

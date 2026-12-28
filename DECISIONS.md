@@ -218,3 +218,12 @@
 - **Lo que no se agrega solo:** las compras a meses y sus mensualidades, porque ya están en el saldo (D-020), y lo anterior a la cuenta, porque está en su saldo inicial.
 - **Traspasos:** se sugieren, no se deciden, porque el banco no dice de quién es la tarjeta que se pagó (D-026).
 - **Alternativa descartada:** mandar el PDF a un servicio que lo interprete; sacaría datos financieros del dispositivo.
+
+## D-030 · La demo simula el servidor en el navegador
+
+- **Fecha:** 2026-12-28
+- **Decisión:** `src/demo/` reemplaza `fetch` y contesta las consultas a Supabase desde tablas en memoria. Las pantallas y sus consultas son las mismas de la app, sin cambios.
+- **Motivo:** Que alguien pueda probar Contas sin registrarse, sin tocar la base real y sin mantener otra app.
+- **Seguro:** la demo usa una dirección que no existe (`.env.demo`) y no abre si encuentra otra. La app normal no incluye nada de esta carpeta.
+- **Costo:** las vistas y las funciones de la base están repetidas en `src/demo/database.ts`; hay que cambiarlas en los dos lados.
+- **Alternativa descartada:** una cuenta compartida en Supabase; cualquiera podría cambiar lo que ven los demás.

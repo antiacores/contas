@@ -27,6 +27,7 @@ Las fases vienen de ROADMAP. Estados: `[x]` hecho, `[ ]` pendiente.
 - [x] Presupuestos de Inicio según su uso en el mes (0.23.0)
 - [x] Pagos con Apple Pay que se anotan solos (0.24.0)
 - [x] Importar el estado de cuenta en PDF (0.25.0)
+- [x] Versión demo con datos ficticios, falta publicarla
 
 ## Fase 10 · Versión 1.0
 
