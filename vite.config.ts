@@ -1,9 +1,20 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import type { Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
-export default defineConfig({
+// La demo es la misma app con otra entrada: src/demo/main.tsx.
+const demoEntry: Plugin = {
+  name: 'demo',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) =>
+      html.replace('/src/main.tsx', '/src/demo/main.tsx').replace('<title>Contas', '<title>Contas · demo'),
+  },
+}
+
+export default defineConfig(({ mode }) => ({
   test: {
     include: ['src/**/*.test.ts'], // los recorridos de e2e/ corren aparte, con Playwright
     // Las fechas se prueban en la zona horaria de quien usa la app, no en UTC.
@@ -12,7 +23,9 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    mode === 'demo' && demoEntry,
     VitePWA({
+      disable: mode === 'demo', // la demo no se instala ni guarda copias en el dispositivo
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       // Además del código, guarda la fuente para que la app abra igual sin conexión.
@@ -40,4 +53,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))
